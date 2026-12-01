@@ -959,7 +959,7 @@ class PartDatabase {
       rarity: Rarity.r6,
       sponsor: Sponsor.mecha,
       atk1: 14742,
-      power: -5,
+      power: -10,
       partClass: PartClass.special,
       bonus: bBody10,
       sip: StatsIncrementPattern.r6,
@@ -1166,7 +1166,7 @@ class PartDatabase {
       nameJa: 'ジャイロスピリット',
       category: PartCategory.weapon,
       rarity: Rarity.r5,
-      atk1: 6600,
+      atk1: 5500,
       power: -5,
       partClass: PartClass.ranged,
       bonus: bWeapon15,
@@ -1463,8 +1463,8 @@ class PartDatabase {
       nameJa: 'ドラゴン迫撃砲',
       category: PartCategory.weapon,
       rarity: Rarity.r2,
-      atk1: 2800,
-      power: -15,
+      atk1: 3808,
+      power: -10,
       partClass: PartClass.ranged,
       sip: StatsIncrementPattern.r2,
     ),
@@ -2572,7 +2572,7 @@ class PartDatabase {
       category: PartCategory.gadget,
       rarity: Rarity.r4,
       hp1: 7080,
-      power: 0,
+      power: -5,
       partClass: PartClass.special,
       sip: StatsIncrementPattern.r4,
     ),
@@ -2644,7 +2644,7 @@ class PartDatabase {
       nameJa: '魔法のランプ',
       category: PartCategory.gadget,
       rarity: Rarity.r3,
-      hp1: 2832,
+      hp1: 3540,
       power: -5,
       partClass: PartClass.special,
       sip: StatsIncrementPattern.r3,
@@ -3093,7 +3093,7 @@ class PartDatabase {
       partClass: PartClass.autoAim,
       sip: StatsIncrementPattern.r4,
     );
-    // 魔法灯：R5 武器+10% hp4720（国际服 R3 hp2360）
+    // 魔法灯：R5 武器+10% hp4720（国际服 R3 hp3540）
     map['magic_lamp'] = const PartData(
       id: 'magic_lamp',
       name: 'Magic Lamp',
@@ -3432,7 +3432,7 @@ class PartDatabase {
 
     // ===== 2026-10-29 国际服平衡调整（HP / ATK +20%）=====
     // 以下部件国服**未调整**，必须在此固定原值，否则会跟随国际服数据被带跑。
-    // 烈焰巨龙：atk12285 耗电10（国际服 atk14742 耗电5）
+    // 烈焰巨龙：atk12285 耗电10（国际服 atk14742 耗电10）
     map['blazing_dragon'] = const PartData(
       id: 'blazing_dragon',
       name: 'Blazing Dragon',
@@ -3447,7 +3447,7 @@ class PartDatabase {
       bonus: bBody10,
       sip: StatsIncrementPattern.r6,
     );
-    // 陀螺精神：atk5500 耗电10（国际服 atk6600 耗电5）
+    // 陀螺精神：atk5500 耗电10（国际服 atk5500 耗电5）
     map['gyro_spirit'] = const PartData(
       id: 'gyro_spirit',
       name: 'Gyro Spirit',
@@ -3503,7 +3503,7 @@ class PartDatabase {
       bonus: bWeapon10,
       sip: StatsIncrementPattern.r6,
     );
-    // 骷髅酒杯：hp5900 耗电5（国际服 hp7080 耗电0）
+    // 骷髅酒杯：hp5900 耗电5（国际服 hp7080 耗电5）
     map['skull_goblet'] = const PartData(
       id: 'skull_goblet',
       name: 'Skull Goblet',
@@ -3515,6 +3515,22 @@ class PartDatabase {
       power: -5,
       partClass: PartClass.special,
       sip: StatsIncrementPattern.r4,
+    );
+
+    // ===== 2026-11-26 / 11-30 国际服平衡调整 =====
+    // 以下部件国服**未调整**，必须在此固定原值，否则会跟随国际服数据被带跑。
+    // 龙头炮：atk2800 耗电15（国际服 atk3808 耗电10）
+    map['dragon_mortar'] = const PartData(
+      id: 'dragon_mortar',
+      name: 'Dragon Mortar',
+      nameZh: '龙头炮',
+      nameJa: 'ドラゴン迫撃砲',
+      category: PartCategory.weapon,
+      rarity: Rarity.r2,
+      atk1: 2800,
+      power: -15,
+      partClass: PartClass.ranged,
+      sip: StatsIncrementPattern.r2,
     );
 
     // 国服所有部件等级上限额外 +2（R6 18→20、其余 20→22）
