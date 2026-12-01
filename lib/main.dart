@@ -2816,6 +2816,31 @@ class _BuildToolScreenState extends State<BuildToolScreen> {
                           height: 20,
                         ),
                       ),
+                    // 觉醒部件标识（右上角）
+                    if (part.isAwakened)
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.deepOrange,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            widget.locale == 'zh' ? '觉醒' : 'APEX',
+                            style: const TextStyle(
+                              fontSize: 8,
+                              height: 1.1,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 )
               : Column(
@@ -3199,7 +3224,7 @@ class _PartDataScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String t(String zh, String en) => locale == 'zh' ? zh : en;
-    final sd = kPartShapeData[part.id];
+    final sd = shapeDataOf(part);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: Text(pn(part, locale)), centerTitle: true),
@@ -3266,6 +3291,12 @@ class _PartDataScreen extends StatelessWidget {
               chip(t('插槽', 'Slots'), part.slotsLabelEn(locale), Colors.grey),
             if (part.bonus != null)
               chip(t('加成', 'Bonus'), part.bonusLabelEn(locale), Colors.orange),
+            if (part.isAwakened)
+              chip(
+                t('状态', 'State'),
+                t('已觉醒', 'Awakened'),
+                Colors.deepOrange,
+              ),
             if (part.partClass != PartClass.none)
               chip(t('类型', 'Class'), part.classLabelEn(locale), Colors.brown),
             if (part.mHp1 > 0)

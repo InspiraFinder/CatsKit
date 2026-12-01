@@ -289,7 +289,7 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
   Widget _buildVehicleContent(GarageVehicle v) {
     final bodyPart = v.bodyId == null ? null : _partById[v.bodyId!];
     final bodyShape = _isIntl && bodyPart != null
-        ? kPartShapeData[bodyPart.id]
+        ? shapeDataOf(bodyPart)
         : null;
     final mass = bodyShape != null ? _computeVehicleMass(v, bodyShape) : null;
     return ListView(
@@ -483,7 +483,7 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
           break;
       }
       final part = partId == null ? null : _partById[partId];
-      result[i] = part == null ? null : kPartShapeData[part.id];
+      result[i] = part == null ? null : shapeDataOf(part);
     }
     return result;
   }
@@ -553,7 +553,7 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
       }
       if (partId == null) continue;
       final part = _partById[partId];
-      final ps = part == null ? null : kPartShapeData[part.id];
+      final ps = part == null ? null : shapeDataOf(part);
       if (ps == null) continue;
       add(ps.weight, slot.x, slot.y);
     }
@@ -1471,7 +1471,7 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
         break;
     }
     final slotDesc = _slotDescription(v, p, bodyPart, extraWeapon);
-    final shape = kPartShapeData[p.id];
+    final shape = shapeDataOf(p);
 
     // 该部件对整车最终 HP / ATK 的占比
     final hpShare = stats.finalHp > 0
