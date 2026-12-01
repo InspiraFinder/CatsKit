@@ -54,7 +54,6 @@ class StatVehicle {
   final int netPower; // 净电力（不含额外武器）
   final List<StatItem> items;
 
-
   const StatVehicle({
     required this.bodyId,
     this.extraId,
@@ -160,27 +159,37 @@ class StatCase {
 /// 「使用工具箱」与「强制使用插槽工具箱」相同，是因为最优解本来就用了插槽道具。
 /// 2026-10-29：按国际服 10-29 平衡调整后的部件数值重新计算。
 /// 2026-11-05：按国服 11.5 更新（等级上限 +2、无人机加强、2 个新配件）重新计算国服数据。
+/// 2026-11-26 / 11-30：按国际服平衡调整（烈焰巨龙、骷髅酒杯、陀螺精神、魔法灯、龙头炮）
+/// 重新计算国际服数据；国服不受影响。
+/// 2026-12-01：国际服新增 4 个觉醒（Apex）部件，国际服数据按新部件池重算。
 const List<StatCase> kStatCases = [
-// ───────── 单车 · 使用工具箱（10 个道具，插槽道具可选） ─────────
+  // ───────── 单车 · 使用工具箱（10 个道具，插槽道具可选） ─────────
   StatCase(
     id: 'solo_free',
     vehCount: 1,
     itemMode: ItemMode.free,
-    intlTotalRef: 10684901,
+    intlTotalRef: 10508729,
     cnTotalRef: 10805468,
     intl: [
       StatVehicle(
         bodyId: 'ram',
-        extraId: 'mystic_slime',
-        weaponIds: ['mad_panda', 'blazing_dragon', 'sea_monster'],
+        extraId: 'mad_panda',
+        weaponIds: ['sea_monster', 'blazing_dragon', 'kitty_orb'],
         wheelIds: ['seashell_roller', 'coconut_knob', 'sand_tire'],
         gadgetIds: ['kitty_ghost', 'swapper'],
-        hp: 4463513,
-        atk: 6221387,
-        items: [StatItem('mystic_slime', 150), StatItem('mad_panda', 150), StatItem('blazing_dragon', 150), StatItem('sea_monster', 150), StatItem('kitty_ghost', 120), StatItem('swapper', 80)],
+        hp: 4630781,
+        atk: 5877948,
+        items: [
+          StatItem('mad_panda', 150),
+          StatItem('sea_monster', 150),
+          StatItem('blazing_dragon', 150),
+          StatItem('kitty_orb', 150),
+          StatItem('kitty_ghost', 120),
+          StatItem('swapper', 80),
+        ],
       ),
     ],
-                cn: [
+    cn: [
       StatVehicle(
         bodyId: 'iron_maiden',
         weaponIds: ['hairball_thrower', 'blazing_dragon'],
@@ -188,94 +197,122 @@ const List<StatCase> kStatCases = [
         gadgetIds: ['healing_drone', 'time_sandglass'],
         hp: 9151060,
         atk: 1654408,
-        items: [StatItem('iron_maiden', 120), StatItem('hairball_thrower', 150), StatItem('blazing_dragon', 150), StatItem('red_flame_wheel', 80), StatItem('flowing_light_wheel', 120)],
+        items: [
+          StatItem('iron_maiden', 120),
+          StatItem('hairball_thrower', 150),
+          StatItem('blazing_dragon', 150),
+          StatItem('red_flame_wheel', 80),
+          StatItem('flowing_light_wheel', 120),
+        ],
       ),
     ],
   ),
 
-// ───────── 单车 · 强制使用插槽工具箱 ─────────
+  // ───────── 单车 · 强制使用插槽工具箱 ─────────
   StatCase(
     id: 'solo_force',
     vehCount: 1,
     itemMode: ItemMode.forceSlot,
-    intlTotalRef: 10684901,
+    intlTotalRef: 10508729,
     cnTotalRef: 10576862,
     intl: [
       StatVehicle(
         bodyId: 'ram',
         extraId: 'mad_panda',
-        weaponIds: ['mystic_slime', 'blazing_dragon', 'sea_monster'],
+        weaponIds: ['sea_monster', 'blazing_dragon', 'kitty_orb'],
         wheelIds: ['seashell_roller', 'coconut_knob', 'sand_tire'],
         gadgetIds: ['kitty_ghost', 'swapper'],
-        hp: 4463513,
-        atk: 6221387,
-        items: [StatItem('mad_panda', 150), StatItem('mystic_slime', 150), StatItem('blazing_dragon', 150), StatItem('sea_monster', 150), StatItem('kitty_ghost', 120), StatItem('swapper', 80)],
+        hp: 4630781,
+        atk: 5877948,
+        items: [
+          StatItem('mad_panda', 150),
+          StatItem('sea_monster', 150),
+          StatItem('blazing_dragon', 150),
+          StatItem('kitty_orb', 150),
+          StatItem('kitty_ghost', 120),
+          StatItem('swapper', 80),
+        ],
       ),
     ],
-                cn: [
+    cn: [
       StatVehicle(
         bodyId: 'tubby_bus',
         extraId: 'gumball_gun',
         weaponIds: ['falling_feather', 'sea_monster'],
-        wheelIds: ['biscuit_booster_roller', 'flowing_light_wheel', 'seashell_roller'],
+        wheelIds: [
+          'biscuit_booster_roller',
+          'flowing_light_wheel',
+          'seashell_roller',
+        ],
         gadgetIds: ['squid_cannon', 'coffee_cup'],
         hp: 6650056,
         atk: 3926806,
         netPower: 5,
-        items: [StatItem('gumball_gun', 150), StatItem('falling_feather', 150), StatItem('sea_monster', 150), StatItem('biscuit_booster_roller', 120), StatItem('flowing_light_wheel', 120)],
+        items: [
+          StatItem('gumball_gun', 150),
+          StatItem('falling_feather', 150),
+          StatItem('sea_monster', 150),
+          StatItem('biscuit_booster_roller', 120),
+          StatItem('flowing_light_wheel', 120),
+        ],
       ),
     ],
   ),
 
-// ───────── 单车 · 仅使用插槽工具箱（只有 1 个插槽道具） ─────────
+  // ───────── 单车 · 仅使用插槽工具箱（只有 1 个插槽道具） ─────────
   StatCase(
     id: 'solo_only',
     vehCount: 1,
     itemMode: ItemMode.onlySlot,
-    intlTotalRef: 5783298,
+    intlTotalRef: 6064962,
     cnTotalRef: 6577784,
     intl: [
       StatVehicle(
         bodyId: 'tubby_bus',
-        extraId: 'mad_panda',
-        weaponIds: ['eel', 'sea_monster'],
+        extraId: 'mystic_slime',
+        weaponIds: ['mad_panda', 'sea_monster'],
         wheelIds: ['seashell_roller', 'coconut_knob', 'sand_tire'],
-        gadgetIds: ['voodoo_doll', 'squid_cannon', 'slug_snot'],
-        hp: 4475153,
-        atk: 1308144,
+        gadgetIds: ['skull_goblet_apex', 'slug_snot', 'squid_cannon'],
+        hp: 4612790,
+        atk: 1452172,
       ),
     ],
-                cn: [
+    cn: [
       StatVehicle(
         bodyId: 'shadow_cavalry',
         extraId: 'blazing_dragon',
         weaponIds: ['robot_head'],
         wheelIds: ['red_flame_wheel', 'flowing_light_wheel'],
-        gadgetIds: ['time_sandglass', 'nirvana_stone', 'squid_cannon', 'geyser'],
+        gadgetIds: [
+          'time_sandglass',
+          'nirvana_stone',
+          'squid_cannon',
+          'geyser',
+        ],
         hp: 5826979,
         atk: 750805,
       ),
     ],
   ),
 
-// ───────── 单车 · 不使用工具箱（裸数值） ─────────
+  // ───────── 单车 · 不使用工具箱（裸数值） ─────────
   StatCase(
     id: 'solo_none',
     vehCount: 1,
     itemMode: ItemMode.none,
-    intlTotalRef: 5060895,
+    intlTotalRef: 5315434,
     cnTotalRef: 5877175,
     intl: [
       StatVehicle(
         bodyId: 'tubby_bus',
-        weaponIds: ['eel', 'sea_monster'],
-        wheelIds: ['seashell_roller', 'sand_tire', 'coconut_knob'],
-        gadgetIds: ['squid_cannon', 'voodoo_doll', 'slug_snot'],
-        hp: 4315326,
-        atk: 745568,
+        weaponIds: ['mad_panda', 'sea_monster'],
+        wheelIds: ['seashell_roller', 'coconut_knob', 'sand_tire'],
+        gadgetIds: ['skull_goblet_apex', 'slug_snot', 'squid_cannon'],
+        hp: 4441946,
+        atk: 873488,
       ),
     ],
-                cn: [
+    cn: [
       StatVehicle(
         bodyId: 'iron_maiden',
         weaponIds: ['robot_head', 'blazing_dragon'],
@@ -287,46 +324,50 @@ const List<StatCase> kStatCases = [
     ],
   ),
 
-// ───────── 三车 · 使用工具箱（三车共用 10 个道具） ─────────
+  // ───────── 三车 · 使用工具箱（三车共用 10 个道具） ─────────
   StatCase(
     id: 'three_free',
     vehCount: 3,
     itemMode: ItemMode.free,
-    intlTotalRef: 22555900,
+    intlTotalRef: 24142880,
     cnTotalRef: 24349016,
     intl: [
       StatVehicle(
-        bodyId: 'ram',
-        extraId: 'mystic_slime',
-        weaponIds: ['mad_panda', 'blazing_dragon', 'sea_monster'],
-        wheelIds: ['seashell_roller', 'onion_thruster', 'sand_tire'],
-        gadgetIds: ['kitty_ghost', 'swapper'],
-        hp: 2991395,
-        atk: 6588053,
-        items: [StatItem('mystic_slime', 150), StatItem('mad_panda', 150), StatItem('blazing_dragon', 150), StatItem('sea_monster', 150)],
+        bodyId: 'cool_ducky',
+        weaponIds: ['bats'],
+        wheelIds: ['flower_hover', 'sand_scooter'],
+        gadgetIds: ['skull_goblet_apex', 'healing_drone', 'water_blaster'],
+        hp: 6974840,
+        atk: 230753,
+        netPower: 10,
+        items: [StatItem('cool_ducky', 120)],
       ),
       StatVehicle(
         bodyId: 'iron_maiden',
         weaponIds: ['kitty_orb', 'hairball_thrower'],
-        wheelIds: ['sand_scooter', 'flower_hover'],
-        gadgetIds: ['deflecting_shield', 'healing_drone'],
-        hp: 6709365,
-        atk: 521612,
+        wheelIds: ['life_scooter', 'space_knob'],
+        gadgetIds: ['deflecting_shield', 'magic_lamp_apex'],
+        hp: 7490259,
+        atk: 490424,
         netPower: 5,
         items: [StatItem('iron_maiden', 120)],
       ),
       StatVehicle(
-        bodyId: 'tubby_bus',
-        extraId: 'gumball_gun',
-        weaponIds: ['bats', 'eel'],
-        wheelIds: ['coconut_knob', 'big_pumpkin_wheel', 'small_pumpkin_wheel'],
-        gadgetIds: ['coffee_cup', 'squid_cannon', 'voodoo_doll'],
-        hp: 3921186,
-        atk: 1824290,
-        items: [StatItem('gumball_gun', 150)],
+        bodyId: 'ram',
+        extraId: 'mad_panda',
+        weaponIds: ['dragon_mortar_apex', 'sea_monster', 'blazing_dragon'],
+        wheelIds: ['seashell_roller', 'onion_thruster', 'sand_tire'],
+        gadgetIds: ['swapper', 'kitty_ghost'],
+        hp: 2884559,
+        atk: 6072046,
+        items: [
+          StatItem('mad_panda', 150),
+          StatItem('sea_monster', 150),
+          StatItem('blazing_dragon', 150),
+        ],
       ),
     ],
-                cn: [
+    cn: [
       StatVehicle(
         bodyId: 'iron_maiden',
         weaponIds: ['blazing_dragon', 'hairball_thrower'],
@@ -340,7 +381,12 @@ const List<StatCase> kStatCases = [
         bodyId: 'shadow_cavalry',
         weaponIds: ['sonic_bell'],
         wheelIds: ['donuts_sticky_roller', 'life_scooter'],
-        gadgetIds: ['deflecting_shield', 'time_sandglass', 'voodoo_doll', 'hungry_hook'],
+        gadgetIds: [
+          'deflecting_shield',
+          'time_sandglass',
+          'voodoo_doll',
+          'hungry_hook',
+        ],
         hp: 7362301,
         atk: 243315,
         items: [StatItem('shadow_cavalry', 120)],
@@ -354,50 +400,59 @@ const List<StatCase> kStatCases = [
         hp: 4023421,
         atk: 4375584,
         netPower: 5,
-        items: [StatItem('gumball_gun', 150), StatItem('falling_feather', 150), StatItem('sea_monster', 150)],
+        items: [
+          StatItem('gumball_gun', 150),
+          StatItem('falling_feather', 150),
+          StatItem('sea_monster', 150),
+        ],
       ),
     ],
   ),
 
-// ───────── 三车 · 强制使用插槽工具箱 ─────────
+  // ───────── 三车 · 强制使用插槽工具箱 ─────────
   StatCase(
     id: 'three_force',
     vehCount: 3,
     itemMode: ItemMode.forceSlot,
-    intlTotalRef: 22508061,
+    intlTotalRef: 24095916,
     cnTotalRef: 24349016,
     intl: [
       StatVehicle(
-        bodyId: 'ram',
+        bodyId: 'tubby_bus',
         extraId: 'mystic_slime',
-        weaponIds: ['blazing_dragon', 'sea_monster', 'mad_panda'],
-        wheelIds: ['seashell_roller', 'sand_tire', 'onion_thruster'],
-        gadgetIds: ['kitty_ghost', 'swapper'],
-        hp: 2991395,
-        atk: 6588053,
-        items: [StatItem('mystic_slime', 150), StatItem('blazing_dragon', 150), StatItem('sea_monster', 150), StatItem('mad_panda', 150)],
+        weaponIds: ['gumball_gun', 'ice_cream_mace_apex'],
+        wheelIds: ['coconut_knob', 'sand_scooter', 'big_pumpkin_wheel'],
+        gadgetIds: ['coffee_cup', 'squid_cannon', 'voodoo_doll'],
+        hp: 3771809,
+        atk: 2997082,
+        items: [StatItem('mystic_slime', 150), StatItem('gumball_gun', 150)],
       ),
       StatVehicle(
         bodyId: 'iron_maiden',
-        weaponIds: ['kitty_orb', 'hairball_thrower'],
+        weaponIds: ['hairball_thrower', 'kitty_orb'],
         wheelIds: ['life_scooter', 'space_knob'],
-        gadgetIds: ['deflecting_shield', '5_alarm_engine'],
-        hp: 6589852,
-        atk: 490424,
+        gadgetIds: ['skull_goblet_apex', 'magic_lamp_apex'],
+        hp: 7899614,
+        atk: 470807,
+        netPower: 10,
         items: [StatItem('iron_maiden', 120)],
       ),
       StatVehicle(
-        bodyId: 'tubby_bus',
-        extraId: 'gumball_gun',
-        weaponIds: ['eel', 'bento_drone'],
-        wheelIds: ['coconut_knob', 'big_pumpkin_wheel', 'sand_scooter'],
-        gadgetIds: ['coffee_cup', 'squid_cannon', 'voodoo_doll'],
-        hp: 4192655,
-        atk: 1655683,
-        items: [StatItem('gumball_gun', 150)],
+        bodyId: 'ram',
+        extraId: 'mad_panda',
+        weaponIds: ['sea_monster', 'dragon_mortar_apex', 'blazing_dragon'],
+        wheelIds: ['sand_tire', 'onion_thruster', 'seashell_roller'],
+        gadgetIds: ['kitty_ghost', 'swapper'],
+        hp: 2884559,
+        atk: 6072046,
+        items: [
+          StatItem('mad_panda', 150),
+          StatItem('sea_monster', 150),
+          StatItem('blazing_dragon', 150),
+        ],
       ),
     ],
-                cn: [
+    cn: [
       StatVehicle(
         bodyId: 'iron_maiden',
         weaponIds: ['blazing_dragon', 'hairball_thrower'],
@@ -411,7 +466,12 @@ const List<StatCase> kStatCases = [
         bodyId: 'shadow_cavalry',
         weaponIds: ['sonic_bell'],
         wheelIds: ['donuts_sticky_roller', 'life_scooter'],
-        gadgetIds: ['deflecting_shield', 'time_sandglass', 'voodoo_doll', 'hungry_hook'],
+        gadgetIds: [
+          'deflecting_shield',
+          'time_sandglass',
+          'voodoo_doll',
+          'hungry_hook',
+        ],
         hp: 7362301,
         atk: 243315,
         items: [StatItem('shadow_cavalry', 120)],
@@ -425,54 +485,62 @@ const List<StatCase> kStatCases = [
         hp: 4023421,
         atk: 4375584,
         netPower: 5,
-        items: [StatItem('gumball_gun', 150), StatItem('falling_feather', 150), StatItem('sea_monster', 150)],
+        items: [
+          StatItem('gumball_gun', 150),
+          StatItem('falling_feather', 150),
+          StatItem('sea_monster', 150),
+        ],
       ),
     ],
   ),
 
-// ───────── 三车 · 仅使用插槽工具箱（三车共用那 1 个插槽道具） ─────────
+  // ───────── 三车 · 仅使用插槽工具箱（三车共用那 1 个插槽道具） ─────────
   StatCase(
     id: 'three_only',
     vehCount: 3,
     itemMode: ItemMode.onlySlot,
-    intlTotalRef: 14500404,
+    intlTotalRef: 14970835,
     cnTotalRef: 17241643,
     intl: [
       StatVehicle(
-        bodyId: 'ram',
-        extraId: 'sea_monster',
-        weaponIds: ['blazing_dragon', 'mad_panda', 'mystic_slime'],
-        wheelIds: ['seashell_roller', 'sand_tire', 'onion_thruster'],
-        gadgetIds: ['kitty_ghost', 'slug_snot'],
-        hp: 3015615,
-        atk: 2518929,
-        netPower: 5,
-      ),
-      StatVehicle(
         bodyId: 'tubby_bus',
-        weaponIds: ['eel', 'bento_drone'],
-        wheelIds: ['coconut_knob', 'big_pumpkin_wheel', 'sand_scooter'],
-        gadgetIds: ['squid_cannon', 'voodoo_doll', 'coffee_cup'],
-        hp: 4042918,
-        atk: 649592,
+        weaponIds: ['eel', 'mystic_slime'],
+        wheelIds: ['coconut_knob', 'sand_scooter', 'big_pumpkin_wheel'],
+        gadgetIds: ['slug_snot', 'skull_goblet_apex', 'voodoo_doll'],
+        hp: 4260474,
+        atk: 703843,
       ),
       StatVehicle(
         bodyId: 'iron_maiden',
         weaponIds: ['kitty_orb', 'hairball_thrower'],
         wheelIds: ['life_scooter', 'space_knob'],
-        gadgetIds: ['deflecting_shield', 'swapper'],
-        hp: 3712305,
-        atk: 561045,
+        gadgetIds: ['deflecting_shield', 'magic_lamp_apex'],
+        hp: 4036227,
+        atk: 490424,
         netPower: 5,
       ),
+      StatVehicle(
+        bodyId: 'ram',
+        extraId: 'mad_panda',
+        weaponIds: ['robot_head', 'sea_monster', 'blazing_dragon'],
+        wheelIds: ['sand_tire', 'seashell_roller', 'onion_thruster'],
+        gadgetIds: ['kitty_ghost', 'swapper'],
+        hp: 3089357,
+        atk: 2390509,
+      ),
     ],
-                cn: [
+    cn: [
       StatVehicle(
         bodyId: 'shadow_cavalry',
         extraId: 'robot_head',
         weaponIds: ['bento_drone'],
         wheelIds: ['donuts_sticky_roller', 'biscuit_booster_roller'],
-        gadgetIds: ['time_sandglass', 'voodoo_doll', 'deflecting_shield', 'coffee_cup'],
+        gadgetIds: [
+          'time_sandglass',
+          'voodoo_doll',
+          'deflecting_shield',
+          'coffee_cup',
+        ],
         hp: 5559990,
         atk: 800161,
         netPower: 5,
@@ -496,41 +564,42 @@ const List<StatCase> kStatCases = [
     ],
   ),
 
-// ───────── 三车 · 不使用工具箱（裸数值） ─────────
+  // ───────── 三车 · 不使用工具箱（裸数值） ─────────
   StatCase(
     id: 'three_none',
     vehCount: 3,
     itemMode: ItemMode.none,
-    intlTotalRef: 13707075,
+    intlTotalRef: 14141016,
     cnTotalRef: 16503102,
     intl: [
       StatVehicle(
-        bodyId: 'ram',
-        weaponIds: ['sea_monster', 'blazing_dragon', 'mad_panda'],
-        wheelIds: ['onion_thruster', 'sand_tire', 'seashell_roller'],
-        gadgetIds: ['swapper', 'kitty_ghost'],
-        hp: 2884559,
-        atk: 1853044,
-      ),
-      StatVehicle(
-        bodyId: 'iron_maiden',
-        weaponIds: ['kitty_orb', 'bats'],
-        wheelIds: ['sand_scooter', 'flower_hover'],
-        gadgetIds: ['deflecting_shield', 'healing_drone'],
-        hp: 3773438,
-        atk: 521612,
+        bodyId: 'tubby_bus',
+        weaponIds: ['eel', 'bento_drone'],
+        wheelIds: ['seashell_roller', 'coconut_knob', 'sand_scooter'],
+        gadgetIds: ['slug_snot', 'skull_goblet_apex', 'squid_cannon'],
+        hp: 4752652,
+        atk: 514165,
         netPower: 5,
       ),
       StatVehicle(
-        bodyId: 'tubby_bus',
-        weaponIds: ['eel', 'bento_drone'],
-        wheelIds: ['big_pumpkin_wheel', 'coconut_knob', 'nigiri_knob'],
-        gadgetIds: ['slug_snot', 'squid_cannon', 'voodoo_doll'],
-        hp: 4094474,
-        atk: 579948,
+        bodyId: 'ram',
+        weaponIds: ['sea_monster', 'blazing_dragon', 'robot_head'],
+        wheelIds: ['onion_thruster', 'sand_tire', 'flower_hover'],
+        gadgetIds: ['kitty_ghost', 'swapper'],
+        hp: 2828952,
+        atk: 1518597,
+      ),
+      StatVehicle(
+        bodyId: 'iron_maiden',
+        weaponIds: ['kitty_orb', 'hairball_thrower'],
+        wheelIds: ['life_scooter', 'space_knob'],
+        gadgetIds: ['magic_lamp_apex', 'deflecting_shield'],
+        hp: 4036227,
+        atk: 490424,
+        netPower: 5,
       ),
     ],
-                cn: [
+    cn: [
       StatVehicle(
         bodyId: 'fire_phoenix',
         weaponIds: ['sea_monster', 'bento_drone'],

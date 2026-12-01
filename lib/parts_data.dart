@@ -96,9 +96,25 @@ class PartData {
   final int mHp1;
   final int power;
   final BonusData? bonus;
+
+  /// 整车 HP 最终加成（百分比，0 = 无）。
+  ///
+  /// 与 [bonus] 不同：这是整车 HP 汇总完（含分类/赞助/额外加成）后再乘的
+  /// 一个独立乘区，例如觉醒部件的「HP+25%」。
+  final int finalHpPct;
+
   final SlotData? slots;
   final StatsIncrementPattern sip;
   final String? imageCn; // 国服专用图片路径；null 时使用 assets/images/<id>.png
+
+  /// 觉醒（Apex）部件的本体 id；非觉醒部件为 null。
+  ///
+  /// 觉醒部件作为独立部件存在：数值与本体相同，额外带一条分类加成；
+  /// 形状数据等仅本体有的信息可沿该字段回退到本体。
+  final String? apexOf;
+
+  /// 是否为觉醒部件
+  bool get isAwakened => apexOf != null;
 
   /// 是否为国服部件：国服等级上限比国际服额外多 2 级。
   final bool isCn;
@@ -117,9 +133,11 @@ class PartData {
     this.mHp1 = 0,
     this.power = 0,
     this.bonus,
+    this.finalHpPct = 0,
     this.slots,
     this.sip = StatsIncrementPattern.r1,
     this.imageCn,
+    this.apexOf,
     this.isCn = false,
   });
 
@@ -140,9 +158,11 @@ class PartData {
     mHp1: mHp1,
     power: power,
     bonus: bonus,
+    finalHpPct: finalHpPct,
     slots: slots,
     sip: sip,
     imageCn: imageCn,
+    apexOf: apexOf,
     isCn: true,
   );
 
@@ -274,6 +294,9 @@ class PartData {
     return '$cat +${bonus!.percent}%';
   }
 
+  /// 整车 HP 最终加成展示文本，如 `HP+25%`
+  String get finalHpLabel => 'HP+$finalHpPct%';
+
   /// 根据服务器返回部件图片资源路径
   String imagePath(String server) =>
       server == 'cn' && imageCn != null ? imageCn! : 'assets/images/$id.png';
@@ -307,6 +330,8 @@ const bWeapon5 = BonusData(PartCategory.weapon, 5);
 const bWeapon10 = BonusData(PartCategory.weapon, 10);
 const bWeapon15 = BonusData(PartCategory.weapon, 15);
 const bWeapon20 = BonusData(PartCategory.weapon, 20);
+const bWeapon25 = BonusData(PartCategory.weapon, 25);
+const bWeapon50 = BonusData(PartCategory.weapon, 50);
 const bWheel10 = BonusData(PartCategory.wheel, 10);
 const bWheel15 = BonusData(PartCategory.wheel, 15);
 const bWheel20 = BonusData(PartCategory.wheel, 20);
@@ -959,7 +984,7 @@ class PartDatabase {
       rarity: Rarity.r6,
       sponsor: Sponsor.mecha,
       atk1: 14742,
-      power: -5,
+      power: -10,
       partClass: PartClass.special,
       bonus: bBody10,
       sip: StatsIncrementPattern.r6,
@@ -1166,7 +1191,7 @@ class PartDatabase {
       nameJa: 'ジャイロスピリット',
       category: PartCategory.weapon,
       rarity: Rarity.r5,
-      atk1: 6600,
+      atk1: 5500,
       power: -5,
       partClass: PartClass.ranged,
       bonus: bWeapon15,
@@ -1463,8 +1488,8 @@ class PartDatabase {
       nameJa: 'ドラゴン迫撃砲',
       category: PartCategory.weapon,
       rarity: Rarity.r2,
-      atk1: 2800,
-      power: -15,
+      atk1: 3808,
+      power: -10,
       partClass: PartClass.ranged,
       sip: StatsIncrementPattern.r2,
     ),
@@ -2572,7 +2597,7 @@ class PartDatabase {
       category: PartCategory.gadget,
       rarity: Rarity.r4,
       hp1: 7080,
-      power: 0,
+      power: -5,
       partClass: PartClass.special,
       sip: StatsIncrementPattern.r4,
     ),
@@ -2644,7 +2669,7 @@ class PartDatabase {
       nameJa: '魔法のランプ',
       category: PartCategory.gadget,
       rarity: Rarity.r3,
-      hp1: 2832,
+      hp1: 3540,
       power: -5,
       partClass: PartClass.special,
       sip: StatsIncrementPattern.r3,
@@ -2747,6 +2772,66 @@ class PartDatabase {
       partClass: PartClass.melee,
       sip: StatsIncrementPattern.r1,
     ),
+
+    // ===== 觉醒（Apex）部件（仅国际服）=====
+    // 觉醒后属性与原部件相同，只额外多一条分类加成；
+    // 放在列表末尾，保证车辆码里的部件短索引不变。
+    PartData(
+      id: 'magic_lamp_apex',
+      name: 'Magic Lamp (Apex)',
+      nameZh: '魔法灯（觉醒）',
+      nameJa: '魔法のランプ（覚醒）',
+      category: PartCategory.gadget,
+      rarity: Rarity.r3,
+      hp1: 3540,
+      power: -5,
+      partClass: PartClass.special,
+      finalHpPct: 25,
+      sip: StatsIncrementPattern.r3,
+      apexOf: 'magic_lamp',
+    ),
+    PartData(
+      id: 'skull_goblet_apex',
+      name: 'Skull Goblet (Apex)',
+      nameZh: '骷髅酒杯（觉醒）',
+      nameJa: 'スカルゴブレット（覚醒）',
+      category: PartCategory.gadget,
+      rarity: Rarity.r4,
+      hp1: 7080,
+      power: -5,
+      partClass: PartClass.special,
+      finalHpPct: 25,
+      sip: StatsIncrementPattern.r4,
+      apexOf: 'skull_goblet',
+    ),
+    PartData(
+      id: 'ice_cream_mace_apex',
+      name: 'Ice Cream Mace (Apex)',
+      nameZh: '冰激凌瓦斯（觉醒）',
+      nameJa: 'アイスクリームこん棒（覚醒）',
+      category: PartCategory.weapon,
+      rarity: Rarity.r1,
+      atk1: 2000,
+      power: -5,
+      partClass: PartClass.melee,
+      bonus: bWeapon50,
+      sip: StatsIncrementPattern.r1,
+      apexOf: 'ice_cream_mace',
+    ),
+    PartData(
+      id: 'dragon_mortar_apex',
+      name: 'Dragon Mortar (Apex)',
+      nameZh: '龙头炮（觉醒）',
+      nameJa: 'ドラゴン迫撃砲（覚醒）',
+      category: PartCategory.weapon,
+      rarity: Rarity.r2,
+      atk1: 3808,
+      power: -10,
+      partClass: PartClass.ranged,
+      bonus: bWeapon50,
+      sip: StatsIncrementPattern.r2,
+      apexOf: 'dragon_mortar',
+    ),
   ];
 
   /// 国服部件数据库：在国际服基础上覆盖同名部件数据 + 新增国服专属部件
@@ -2786,6 +2871,11 @@ class PartDatabase {
       'twin_mill_roller',
       'bone_shaker_knob',
       'twin_mill_knob',
+      // 觉醒（Apex）部件：目前仅国际服开放
+      'magic_lamp_apex',
+      'skull_goblet_apex',
+      'ice_cream_mace_apex',
+      'dragon_mortar_apex',
     ]) {
       map.remove(id);
     }
@@ -3093,7 +3183,7 @@ class PartDatabase {
       partClass: PartClass.autoAim,
       sip: StatsIncrementPattern.r4,
     );
-    // 魔法灯：R5 武器+10% hp4720（国际服 R3 hp2360）
+    // 魔法灯：R5 武器+10% hp4720（国际服 R3 hp3540）
     map['magic_lamp'] = const PartData(
       id: 'magic_lamp',
       name: 'Magic Lamp',
@@ -3432,7 +3522,7 @@ class PartDatabase {
 
     // ===== 2026-10-29 国际服平衡调整（HP / ATK +20%）=====
     // 以下部件国服**未调整**，必须在此固定原值，否则会跟随国际服数据被带跑。
-    // 烈焰巨龙：atk12285 耗电10（国际服 atk14742 耗电5）
+    // 烈焰巨龙：atk12285 耗电10（国际服 atk14742 耗电10）
     map['blazing_dragon'] = const PartData(
       id: 'blazing_dragon',
       name: 'Blazing Dragon',
@@ -3447,7 +3537,7 @@ class PartDatabase {
       bonus: bBody10,
       sip: StatsIncrementPattern.r6,
     );
-    // 陀螺精神：atk5500 耗电10（国际服 atk6600 耗电5）
+    // 陀螺精神：atk5500 耗电10（国际服 atk5500 耗电5）
     map['gyro_spirit'] = const PartData(
       id: 'gyro_spirit',
       name: 'Gyro Spirit',
@@ -3503,7 +3593,7 @@ class PartDatabase {
       bonus: bWeapon10,
       sip: StatsIncrementPattern.r6,
     );
-    // 骷髅酒杯：hp5900 耗电5（国际服 hp7080 耗电0）
+    // 骷髅酒杯：hp5900 耗电5（国际服 hp7080 耗电5）
     map['skull_goblet'] = const PartData(
       id: 'skull_goblet',
       name: 'Skull Goblet',
@@ -3515,6 +3605,22 @@ class PartDatabase {
       power: -5,
       partClass: PartClass.special,
       sip: StatsIncrementPattern.r4,
+    );
+
+    // ===== 2026-11-26 / 11-30 国际服平衡调整 =====
+    // 以下部件国服**未调整**，必须在此固定原值，否则会跟随国际服数据被带跑。
+    // 龙头炮：atk2800 耗电15（国际服 atk3808 耗电10）
+    map['dragon_mortar'] = const PartData(
+      id: 'dragon_mortar',
+      name: 'Dragon Mortar',
+      nameZh: '龙头炮',
+      nameJa: 'ドラゴン迫撃砲',
+      category: PartCategory.weapon,
+      rarity: Rarity.r2,
+      atk1: 2800,
+      power: -15,
+      partClass: PartClass.ranged,
+      sip: StatsIncrementPattern.r2,
     );
 
     // 国服所有部件等级上限额外 +2（R6 18→20、其余 20→22）

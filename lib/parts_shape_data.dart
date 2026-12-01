@@ -5,6 +5,8 @@ library;
 
 import 'package:flutter/material.dart' show Offset;
 
+import 'parts_data.dart';
+
 /// 插槽位置
 class PartSlotPos {
   final String type; // gadget / wheel / weapon / body / unknown
@@ -2070,3 +2072,8 @@ const Map<String, PartShapeData> kPartShapeData = {
     weight: 667.3,
   ),
 };
+
+/// 取部件的形状数据；觉醒部件没有单独的形状数据，回退到本体。
+PartShapeData? shapeDataOf(PartData part) =>
+    kPartShapeData[part.id] ??
+    (part.apexOf == null ? null : kPartShapeData[part.apexOf!]);

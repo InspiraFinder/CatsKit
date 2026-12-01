@@ -30,7 +30,7 @@ import 'mini_slider.dart';
 import 'update_check_utils.dart';
 import 'life_sim/life_sim_screen.dart';
 
-const String appVersion = '2.4.0';
+const String appVersion = '2.4.1';
 
 /// 获取部件在当前语言下的显示名称
 String pn(PartData part, String? locale) {
@@ -2065,7 +2065,8 @@ class _BuildToolScreenState extends State<BuildToolScreen> {
                 v.weaponBonusPct > 0 ||
                 v.wheelBonusPct > 0 ||
                 v.gadgetBonusPct > 0 ||
-                v.sponsorBonusPct > 0) ...[
+                v.sponsorBonusPct > 0 ||
+                v.finalHpPct > 0) ...[
               const SizedBox(height: 2),
               Row(
                 children: [
@@ -2106,6 +2107,10 @@ class _BuildToolScreenState extends State<BuildToolScreen> {
                       '',
                       Colors.teal,
                     ),
+                  ],
+                  if (v.finalHpPct > 0) ...[
+                    const SizedBox(width: 4),
+                    statChip('HP+${v.finalHpPct}%', '', Colors.lightBlue),
                   ],
                 ],
               ),
@@ -2816,6 +2821,31 @@ class _BuildToolScreenState extends State<BuildToolScreen> {
                           height: 20,
                         ),
                       ),
+                    // 觉醒部件标识（右上角）
+                    if (part.isAwakened)
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.deepOrange,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            widget.locale == 'zh' ? '觉醒' : 'APEX',
+                            style: const TextStyle(
+                              fontSize: 8,
+                              height: 1.1,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 )
               : Column(
@@ -2854,6 +2884,14 @@ class _BuildToolScreenState extends State<BuildToolScreen> {
                         style: TextStyle(
                           fontSize: 9,
                           color: Colors.orange[800],
+                        ),
+                      ),
+                    if (part.finalHpPct > 0)
+                      Text(
+                        part.finalHpLabel,
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: Colors.lightBlue[800],
                         ),
                       ),
                     if (!_isAssemblyMode)
@@ -2977,6 +3015,9 @@ class CarValidation {
   final int gadgetBonusPct;
   final int sponsorBonusPct;
 
+  /// 整车 HP 最终加成（部件自带的 HP+xx%，汇总后作为一个独立乘区）
+  final int finalHpPct;
+
   const CarValidation({
     required this.ok,
     required this.error,
@@ -2999,6 +3040,7 @@ class CarValidation {
     required this.wheelBonusPct,
     required this.gadgetBonusPct,
     required this.sponsorBonusPct,
+    this.finalHpPct = 0,
   });
 
   factory CarValidation.empty() => CarValidation(
@@ -3141,6 +3183,13 @@ class CarValidation {
     hp *= 1 + sponsorBonusPct / 100.0;
     atk *= 1 + sponsorBonusPct / 100.0;
 
+    // 整车 HP 最终加成（觉醒部件的「HP+25%」）：在所有加成之后再乘一次
+    final finalHpPct = allParts.fold(
+      0,
+      (s, p) => s + p.finalHpPct,
+    );
+    hp *= 1 + finalHpPct / 100.0;
+
     // Validation
     String error = '';
     if (numBodies == 0)
@@ -3181,6 +3230,7 @@ class CarValidation {
       wheelBonusPct: wheelBonusPct,
       gadgetBonusPct: gadgetBonusPct,
       sponsorBonusPct: sponsorBonusPct,
+      finalHpPct: finalHpPct,
     );
   }
 }
@@ -3199,7 +3249,7 @@ class _PartDataScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String t(String zh, String en) => locale == 'zh' ? zh : en;
-    final sd = kPartShapeData[part.id];
+    final sd = shapeDataOf(part);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: Text(pn(part, locale)), centerTitle: true),
@@ -3266,6 +3316,18 @@ class _PartDataScreen extends StatelessWidget {
               chip(t('插槽', 'Slots'), part.slotsLabelEn(locale), Colors.grey),
             if (part.bonus != null)
               chip(t('加成', 'Bonus'), part.bonusLabelEn(locale), Colors.orange),
+            if (part.finalHpPct > 0)
+              chip(
+                t('最终HP', 'Final HP'),
+                part.finalHpLabel,
+                Colors.lightBlue,
+              ),
+            if (part.isAwakened)
+              chip(
+                t('状态', 'State'),
+                t('已觉醒', 'Awakened'),
+                Colors.deepOrange,
+              ),
             if (part.partClass != PartClass.none)
               chip(t('类型', 'Class'), part.classLabelEn(locale), Colors.brown),
             if (part.mHp1 > 0)

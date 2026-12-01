@@ -98,6 +98,63 @@ String balanceOrdinalSuffix(int ordinal) {
 
 /// 历次平衡性调整（最新在前）
 const List<BalancePatch> kBalanceHistory = [
+  // 2026-11-30 国际服：龙头炮 ATK 提升、耗电降低
+  BalancePatch(
+    date: '2026-11-30',
+    noteZh: '龙头炮 ATK 提升、耗电降低',
+    noteEn: 'Dragon Mortar: higher ATK, lower power cost',
+    changes: [
+      BalanceChange(
+        partName: '龙头炮',
+        field: 'atk',
+        oldValue: '2,800',
+        newValue: '3,808',
+        percent: '+36.0%',
+      ),
+      BalanceChange(
+        partName: '龙头炮',
+        field: 'power',
+        oldValue: '-15',
+        newValue: '-10',
+      ),
+    ],
+  ),
+  // 2026-11-26 国际服：多个部件数值 / 耗电调整
+  BalancePatch(
+    date: '2026-11-26',
+    noteZh: '烈焰巨龙、骷髅酒杯耗电提高；陀螺精神 ATK 降低；魔法灯 HP 提高',
+    noteEn:
+        'Blazing Dragon & Skull Goblet use more power; Gyro Spirit ATK down; Magic Lamp HP up',
+    changes: [
+      BalanceChange(
+        partName: '烈焰巨龙',
+        field: 'power',
+        oldValue: '-5',
+        newValue: '-10',
+      ),
+      BalanceChange(
+        partName: '骷髅酒杯',
+        field: 'power',
+        oldValue: '0',
+        newValue: '-5',
+      ),
+      BalanceChange(
+        partName: '陀螺精神',
+        field: 'atk',
+        oldValue: '6,600',
+        newValue: '5,500',
+        percent: '-16.7%',
+        percentUp: false,
+      ),
+      BalanceChange(
+        partName: '魔法灯',
+        field: 'hp',
+        oldValue: '2,832',
+        newValue: '3,540',
+        percent: '+25.0%',
+      ),
+    ],
+  ),
   // 2026-11-05 国服：无人机加强 + 2 个新配件 + 等级上限提升
   BalancePatch(
     date: '2026-11-05',
