@@ -61,6 +61,13 @@ const Map<String, ActivityInfo> kActivities = {
     nameEn: 'Gear Run',
     iconAsset: 'assets/cats_icons/gear_run.png',
   ),
+  /// 大活动待公布（国际服 2026-11-19 起大活动不再按规律）
+  'unknown': ActivityInfo(
+    id: 'unknown',
+    nameZh: '待公布',
+    nameEn: 'TBA',
+    iconAsset: 'assets/cats_icons/unknown.png',
+  ),
   // ===== 小活动（短周期） =====
   'champ': ActivityInfo(
     id: 'champ',
@@ -94,6 +101,10 @@ const Map<String, ActivityInfo> kActivities = {
 /// 长周期（4天）的活动按周轮换（每个活动周期一个活动）：
 /// - 国服：GP → 废铁 → 太空 → 全明星（循环）
 /// - 国际服：GP → 废铁 → 全明星 → GP → 废铁 → 齿轮（循环）
+///
+/// **国际服大活动混沌期（2026-11-19 19:00 起）**：
+/// 大活动不再按上述规律（仅大活动；小活动仍照常规律）：
+/// 11-19 = GP、11-26 = 齿轮，之后待公布（`unknown`）。
 ///
 /// 短周期（3天）的小活动按槽位轮换：
 /// - 国服：酒馆 → 王牌（3天普通小活动）→ 24h锦标赛+黑市（循环）
@@ -164,6 +175,18 @@ class ActivityCalendar {
     'scrap',
     'gear',
   ];
+
+  /// 国际服大活动混沌期起点：2026-11-19（周四）19:00 所在的 weekIndex
+  /// （锚点 2026-08-20 + 13 周 = 11/19）
+  static const int intlChaosWeek = 13;
+
+  /// 混沌期每周的大活动（索引 0 = 2026-11-19 那一周）；
+  /// 超出数组长度 = 待公布（`unknown`）
+  static const List<String> _intlChaosWeeks = ['gp', 'gear'];
+
+  /// 国际服混沌期已知的大活动顺序（公开，用于展示）
+  static List<String> get intlChaosSequence =>
+      List.unmodifiable(_intlChaosWeeks);
 
   /// 国服短周期（小活动）槽位序列（从 shortIndex 0 开始）
   /// 王牌 → 酒馆 → 24h锦标赛+黑市 → 王牌 → ...（王牌占1槽，3天普通小活动）
@@ -243,6 +266,12 @@ class ActivityCalendar {
   /// - 国服按新序列（废铁/GP 对调）从改版周重新起头
   /// - 国际服轮换顺序不变，整体后移 3 周（取旧日历 3 周前的活动）
   static String activityForWeek(String server, int weekIdx) {
+    // 国际服：2026-11-19 起大活动不再按规律（小活动不受影响）
+    if (server != 'cn' && weekIdx >= intlChaosWeek) {
+      final i = weekIdx - intlChaosWeek;
+      if (i < _intlChaosWeeks.length) return _intlChaosWeeks[i];
+      return 'unknown';
+    }
     if (weekIdx < revampWeek) {
       if (server == 'cn') {
         return _cn4dSequenceOld[weekIdx % _cn4dSequenceOld.length];
@@ -676,19 +705,22 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
     );
   }
 
-  /// 可信度指示灯：国际服 = 黄色（中）、国服 = 黄色（中）
+  /// 可信度指示灯：国际服 = 红色（低）、国服 = 黄色（中）
   /// 说明：活动排期以官方为准，本日历仅为根据以往规律的推断
   Widget _buildCredibilityCard(bool isDark) {
-    // 国际服与国服当前可信度均为「中」（黄色）
-    final lightColor = isDark ? Colors.amberAccent : Colors.amber.shade600;
+    final isLow = _server != 'cn';
+    final lightColor = isLow
+        ? (isDark ? Colors.redAccent : Colors.red.shade600)
+        : (isDark ? Colors.amberAccent : Colors.amber.shade600);
+    final tint = isLow ? Colors.red : Colors.orange;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0E1026) : Colors.orange[50],
+        color: isDark ? const Color(0xFF0E1026) : tint[50],
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isDark ? Colors.orange.shade400 : Colors.orange.shade200,
+          color: isDark ? tint.shade400 : tint.shade200,
         ),
       ),
       child: Column(
@@ -714,7 +746,9 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                _t('可信度：中', 'Credibility: Medium'),
+                isLow
+                    ? _t('可信度：低', 'Credibility: Low')
+                    : _t('可信度：中', 'Credibility: Medium'),
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -738,6 +772,23 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
               height: 1.4,
             ),
           ),
+          if (isLow) ...[
+            const SizedBox(height: 6),
+            Text(
+              _t(
+                '国际服自 2026-11-19 起大活动不再按既往规律轮换'
+                    '（仅大活动；小活动仍规律），未来排期的可信度降低。',
+                'Since 2026-11-19, Intl main activities no longer follow the old '
+                    'rotation (mini activities still do), so future schedule is '
+                    'less reliable.',
+              ),
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.redAccent : Colors.red.shade400,
+                height: 1.4,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1055,7 +1106,7 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
   /// 图例
   Widget _buildLegend(bool isDark) {
     // 长周期活动（大活动）
-    const longIds = ['gp', 'space', 'scrap', 'allstar', 'gear'];
+    const longIds = ['gp', 'space', 'scrap', 'allstar', 'gear', 'unknown'];
     // 短周期活动（小活动）
     const shortIds = ['champ', 'tavern', 'space', 'joker'];
     return Container(
@@ -1219,8 +1270,11 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
                     'order becomes GP → All Star → Scrap → Space (earlier dates keep the old order)',
                   )
                 : _t(
-                    '2026-09-17（周四）19:00 起：轮换顺序不变，整体后移 3 周（此前按旧顺序）',
-                    'From 2026-09-17 19:00: same rotation order, shifted 3 weeks later (earlier dates keep the old order)',
+                    '2026-09-17（周四）19:00 起：轮换顺序不变，整体后移 3 周（此前按旧顺序）；'
+                    '2026-11-19 起大活动不再规律（已知：GP → 齿轮 → 待公布）',
+                    'From 2026-09-17 19:00: same rotation order, shifted 3 weeks later '
+                    '(earlier dates keep the old order); from 2026-11-19 the main '
+                    'activities are no longer regular (known: GP → Gear → TBA)',
                   ),
             style: TextStyle(fontSize: 12, color: Colors.grey[600]),
           ),
