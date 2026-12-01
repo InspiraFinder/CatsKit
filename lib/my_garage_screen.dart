@@ -1161,6 +1161,9 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
       if (cnt >= 3) sponsorBonusPct += 10 + (cnt - 3) * 5;
     }
 
+    // 整车 HP 最终加成（觉醒部件的「HP+25%」）
+    final finalHpPct = allParts.fold(0, (s, p) => s + p.finalHpPct);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1189,11 +1192,13 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
                 '${_t('赞助', 'Sponsor')}+$sponsorBonusPct%',
                 Colors.teal,
               ),
+            if (finalHpPct > 0) _bonusChip('HP+$finalHpPct%', Colors.lightBlue),
             if (bodyBonusPct == 0 &&
                 weaponBonusPct == 0 &&
                 wheelBonusPct == 0 &&
                 gadgetBonusPct == 0 &&
-                sponsorBonusPct == 0)
+                sponsorBonusPct == 0 &&
+                finalHpPct == 0)
               Text(
                 _t('无加成', 'No bonus'),
                 style: TextStyle(fontSize: 12, color: Colors.grey[500]),
@@ -1224,6 +1229,7 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
                   wheelBonusPct,
                   gadgetBonusPct,
                   sponsorBonusPct,
+                  finalHpPct,
                 ),
                 const SizedBox(height: 6),
                 for (final p in allParts)
@@ -1299,6 +1305,15 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
       s.hpById[p.id] = hpFinal;
       s.atkById[p.id] = atkFinal;
     }
+    // 整车 HP 最终加成：最后再乘一次（部件占比同步放大，保持比例）
+    final finalHpPct = allParts.fold(0, (s, p) => s + p.finalHpPct);
+    if (finalHpPct > 0) {
+      final m = 1 + finalHpPct / 100.0;
+      s.finalHp *= m;
+      for (final k in s.hpById.keys.toList()) {
+        s.hpById[k] = s.hpById[k]! * m;
+      }
+    }
     return s;
   }
 
@@ -1320,6 +1335,7 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
     int wheelB,
     int gadgetB,
     int sponsorB,
+    int finalHpPct,
   ) {
     final hasCat = bodyB + weaponB + wheelB + gadgetB > 0;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1330,8 +1346,9 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
       double bare,
       double afterCat,
       double afterSponsor,
-      double finalV,
-    ) {
+      double finalV, {
+      bool isHp = false,
+    }) {
       final chain = <String>['${_t('裸', 'Base')} ${_fmt(bare)}'];
       if (hasCat) {
         chain.add('${_t('分类+', 'Cat+')} ${_fmt(afterCat)}');
@@ -1341,6 +1358,9 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
       }
       if (s.hasExtra) {
         chain.add('${_t('额外+', 'Extra+')} ${_fmt(finalV)}');
+      }
+      if (isHp && finalHpPct > 0) {
+        chain.add('HP+$finalHpPct%');
       }
       chain.add('${_t('最终', 'Final')} ${_fmt(finalV)}');
       return Padding(
@@ -1393,6 +1413,7 @@ class _MyGarageScreenState extends State<MyGarageScreen> {
                 s.afterCatHp,
                 s.afterSponsorHp,
                 s.finalHp,
+                isHp: true,
               ),
             if (s.hasAtk)
               line(

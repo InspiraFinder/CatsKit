@@ -96,6 +96,13 @@ class PartData {
   final int mHp1;
   final int power;
   final BonusData? bonus;
+
+  /// 整车 HP 最终加成（百分比，0 = 无）。
+  ///
+  /// 与 [bonus] 不同：这是整车 HP 汇总完（含分类/赞助/额外加成）后再乘的
+  /// 一个独立乘区，例如觉醒部件的「HP+25%」。
+  final int finalHpPct;
+
   final SlotData? slots;
   final StatsIncrementPattern sip;
   final String? imageCn; // 国服专用图片路径；null 时使用 assets/images/<id>.png
@@ -126,6 +133,7 @@ class PartData {
     this.mHp1 = 0,
     this.power = 0,
     this.bonus,
+    this.finalHpPct = 0,
     this.slots,
     this.sip = StatsIncrementPattern.r1,
     this.imageCn,
@@ -150,6 +158,7 @@ class PartData {
     mHp1: mHp1,
     power: power,
     bonus: bonus,
+    finalHpPct: finalHpPct,
     slots: slots,
     sip: sip,
     imageCn: imageCn,
@@ -284,6 +293,9 @@ class PartData {
         : 'Gadget';
     return '$cat +${bonus!.percent}%';
   }
+
+  /// 整车 HP 最终加成展示文本，如 `HP+25%`
+  String get finalHpLabel => 'HP+$finalHpPct%';
 
   /// 根据服务器返回部件图片资源路径
   String imagePath(String server) =>
@@ -2774,7 +2786,7 @@ class PartDatabase {
       hp1: 3540,
       power: -5,
       partClass: PartClass.special,
-      bonus: bGadget25,
+      finalHpPct: 25,
       sip: StatsIncrementPattern.r3,
       apexOf: 'magic_lamp',
     ),
@@ -2788,7 +2800,7 @@ class PartDatabase {
       hp1: 7080,
       power: -5,
       partClass: PartClass.special,
-      bonus: bGadget25,
+      finalHpPct: 25,
       sip: StatsIncrementPattern.r4,
       apexOf: 'skull_goblet',
     ),
@@ -2802,7 +2814,7 @@ class PartDatabase {
       atk1: 2000,
       power: -5,
       partClass: PartClass.melee,
-      bonus: bWeapon25,
+      bonus: bWeapon50,
       sip: StatsIncrementPattern.r1,
       apexOf: 'ice_cream_mace',
     ),
