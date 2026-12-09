@@ -130,16 +130,32 @@ class _MaxStatsScreenState extends State<MaxStatsScreen> {
               size: 16, color: isDark ? Colors.orange[300] : Colors.orange[800]),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              _t(
-                '如果发现数值更高的配车，请联系开发者。',
-                'If you find a build with higher stats, please contact the developer.',
-              ),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.orange[200] : Colors.orange[900],
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _t(
+                    '如果发现数值更高的配车，请联系开发者。',
+                    'If you find a build with higher stats, please contact the developer.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.orange[200] : Colors.orange[900],
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _t(
+                    '口径：多车组合中，觉醒（APEX）部件最多只能装 1 个。',
+                    'Rule: in a multi-car lineup, at most one awakened (APEX) part.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? Colors.orange[300] : Colors.orange[800],
+                  ),
+                ),
+              ],
             ),
           ),
         ],

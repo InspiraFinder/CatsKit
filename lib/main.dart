@@ -30,7 +30,7 @@ import 'mini_slider.dart';
 import 'update_check_utils.dart';
 import 'life_sim/life_sim_screen.dart';
 
-const String appVersion = '2.4.1';
+const String appVersion = '2.4.2';
 
 /// 获取部件在当前语言下的显示名称
 String pn(PartData part, String? locale) {
@@ -3184,10 +3184,7 @@ class CarValidation {
     atk *= 1 + sponsorBonusPct / 100.0;
 
     // 整车 HP 最终加成（觉醒部件的「HP+25%」）：在所有加成之后再乘一次
-    final finalHpPct = allParts.fold(
-      0,
-      (s, p) => s + p.finalHpPct,
-    );
+    final finalHpPct = allParts.fold(0, (s, p) => s + p.finalHpPct);
     hp *= 1 + finalHpPct / 100.0;
 
     // Validation
@@ -3317,17 +3314,9 @@ class _PartDataScreen extends StatelessWidget {
             if (part.bonus != null)
               chip(t('加成', 'Bonus'), part.bonusLabelEn(locale), Colors.orange),
             if (part.finalHpPct > 0)
-              chip(
-                t('最终HP', 'Final HP'),
-                part.finalHpLabel,
-                Colors.lightBlue,
-              ),
+              chip(t('最终HP', 'Final HP'), part.finalHpLabel, Colors.lightBlue),
             if (part.isAwakened)
-              chip(
-                t('状态', 'State'),
-                t('已觉醒', 'Awakened'),
-                Colors.deepOrange,
-              ),
+              chip(t('状态', 'State'), t('已觉醒', 'Awakened'), Colors.deepOrange),
             if (part.partClass != PartClass.none)
               chip(t('类型', 'Class'), part.classLabelEn(locale), Colors.brown),
             if (part.mHp1 > 0)
@@ -5519,8 +5508,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 2),
                   Text(
                     locale == 'zh'
-                        ? '国服数据提供：防防猫、梦游尘世间、MAKI、Pantolone、jcbx5、班某入'
-                        : 'CN data by: 防防猫, 梦游尘世间, MAKI, Pantolone, jcbx5, 班某入',
+                        ? '国服数据提供：防防猫、梦游尘世间、MAKI、Pantolone、jcbx5、纸鸽'
+                        : 'CN data by: 防防猫, 梦游尘世间, MAKI, Pantolone, jcbx5, 纸鸽',
                   ),
                   const SizedBox(height: 2),
                   Text(

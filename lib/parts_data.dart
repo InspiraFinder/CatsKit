@@ -26,11 +26,17 @@ enum StatsIncrementPattern { r1, r2, r3, r4, r5, r6, r6Legacy }
 ///
 /// [maxLevel] 不传时按 SIP 推断（R6/R6Legacy = 18，其余 = 20）；
 /// 国服部件会传入自己的上限（R6 = 20、其余 = 22），超出仍按上限截断。
+///
+/// [cn] 为 true 时启用国服新版曲线（只影响最后两级）：
+/// - R6：19 / 20 级；其余稀有度：21 / 22 级
+/// - 倒数第二级 = 旧版该级数值 × 1.02
+/// - 最高级 = （新的倒数第二级 + 旧公式的一级增量）× 1.02
 double mapToLevel(
   double base,
   int level,
   StatsIncrementPattern sip, {
   int? maxLevel,
+  bool cn = false,
 }) {
   if (level <= 1) return base;
   final maxLv =
@@ -38,6 +44,28 @@ double mapToLevel(
       (sip == StatsIncrementPattern.r6 || sip == StatsIncrementPattern.r6Legacy
           ? 18
           : 20);
+  if (level > maxLv) level = maxLv;
+
+  // 国服：最后两级按「1.02 倍」新曲线
+  if (cn && level >= maxLv - 1) {
+    final prevOld = _mapToLevelRaw(base, maxLv - 1, sip, maxLv);
+    final topOld = _mapToLevelRaw(base, maxLv, sip, maxLv);
+    final step = topOld - prevOld; // 旧公式的「19→20」类增量
+    final newPrev = (prevOld * 1.02).floorToDouble();
+    if (level < maxLv) return newPrev;
+    return ((newPrev + step) * 1.02).floorToDouble();
+  }
+  return _mapToLevelRaw(base, level, sip, maxLv);
+}
+
+/// 旧版成长曲线（[mapToLevel] 的基础计算，不做国服 1.02 修正）
+double _mapToLevelRaw(
+  double base,
+  int level,
+  StatsIncrementPattern sip,
+  int maxLv,
+) {
+  if (level <= 1) return base;
   if (level > maxLv) level = maxLv;
 
   double result = base;
@@ -54,14 +82,13 @@ double mapToLevel(
       delta += delta2;
     }
     return v.toDouble();
-  } else {
-    for (int i = 2; i <= level && i <= 16; i++) {
-      result = (result * 1.2).floorToDouble();
-    }
-    if (level >= 17) {
-      final fixedDelta = ((result * 0.0875) - 1).floorToDouble();
-      result += fixedDelta * (level - 16);
-    }
+  }
+  for (int i = 2; i <= level && i <= 16; i++) {
+    result = (result * 1.2).floorToDouble();
+  }
+  if (level >= 17) {
+    final fixedDelta = ((result * 0.0875) - 1).floorToDouble();
+    result += fixedDelta * (level - 16);
   }
   return result;
 }
@@ -166,17 +193,56 @@ class PartData {
     isCn: true,
   );
 
-  double hp(int level) =>
-      mapToLevel(hp1.toDouble(), level, sip, maxLevel: maxLevel);
-  double atk(int level) =>
-      mapToLevel(atk1.toDouble(), level, sip, maxLevel: maxLevel);
+  /// 只改基础数值（HP / ATK / 随从 HP）的小副本，其余字段原样保留
+  PartData withBaseStats({int? hp1, int? atk1, int? mHp1}) => PartData(
+    id: id,
+    name: name,
+    nameZh: nameZh,
+    nameJa: nameJa,
+    category: category,
+    rarity: rarity,
+    partClass: partClass,
+    sponsor: sponsor,
+    hp1: hp1 ?? this.hp1,
+    atk1: atk1 ?? this.atk1,
+    mHp1: mHp1 ?? this.mHp1,
+    power: power,
+    bonus: bonus,
+    finalHpPct: finalHpPct,
+    slots: slots,
+    sip: sip,
+    imageCn: imageCn,
+    apexOf: apexOf,
+    isCn: isCn,
+  );
+
+  double hp(int level) => mapToLevel(
+    hp1.toDouble(),
+    level,
+    sip,
+    maxLevel: maxLevel,
+    cn: isCn,
+  );
+  double atk(int level) => mapToLevel(
+    atk1.toDouble(),
+    level,
+    sip,
+    maxLevel: maxLevel,
+    cn: isCn,
+  );
   double get hpMax => hp(maxLevel);
   double get atkMax => atk(maxLevel);
   double mHp(int level) {
     final s = sip == StatsIncrementPattern.r6Legacy
         ? StatsIncrementPattern.r6
         : sip;
-    return mapToLevel(mHp1.toDouble(), level, s, maxLevel: maxLevel);
+    return mapToLevel(
+      mHp1.toDouble(),
+      level,
+      s,
+      maxLevel: maxLevel,
+      cn: isCn,
+    );
   }
 
   String get categoryLabel {
@@ -3622,6 +3688,75 @@ class PartDatabase {
       partClass: PartClass.ranged,
       sip: StatsIncrementPattern.r2,
     );
+
+    // ===== 2026-12 国服平衡：武器 / 有攻击力部件 ATK 约 +30% =====
+    // 下面填的是调整后的 1 级基础攻击力（HP 不变），
+    // 在已有国服覆盖之后再统一覆盖一遍，避免各处重复复制整段 PartData。
+    const cnAtkUplift = <String, int>{
+      'blazing_dragon': 15971, // 烈焰巨龙（列表里写作「龙蛋」：12285×1.3）
+      'acid_alien': 11700, // 强酸外星人
+      'basketball_cannon': 3640, // 篮球大炮
+      'bats': 10400, // 蝙蝠（8000×1.3）
+      'blazing_mace': 3250, // 炽烈狼牙棒
+      'spike_strike': 4550, // 突刺
+      'bento_drone': 11700, // 便当无人机
+      'diamond_carp': 5200, // 钻石鲤
+      'double_catcus': 4550, // 双头猫咪仙人掌
+      'dozer_double_blade': 4550, // 双刃推土机
+      'dragon_mortar': 3640, // 龙头炮
+      'flamethrower': 5850, // 火焰喷射器
+      'big_boy': 4550, // 大男孩
+      'golem_fist': 4875, // 石巨人之拳
+      'gyro_spirit': 7150, // 陀螺精神
+      'hearth': 5850, // 壁炉
+      'hidden_claw': 6500, // 隐秘之爪
+      'ice_cream_mace': 2600, // 冰激凌瓦斯
+      'mad_log': 9750, // 疯狂原木
+      'horns_of_rage': 5850, // 愤怒之角
+      'space_drill': 10400, // 太空钻头
+      'daruma_drone': 12870, // 达摩无人机
+      'cutter_chainsaw': 5200, // 链锯切割机
+      'cutter_rocket': 3900, // 火箭切割机（3000×1.3）
+      'santas_double_rocket': 2275, // 圣诞老人的双火箭
+      'santas_laser_bell': 3900, // 圣诞老人的激光铃铛
+      'sonic_bell': 9750, // 音铃
+      'spicy_barrage': 11700, // 辛辣弹幕
+      'rotating_mega_drill_g19': 4550, // 旋转巨型钻头 G-19
+      'rotating_hyperboloid_g27': 3250, // 旋转双曲面 G-27
+      'trombone_cannon': 5200, // 长号大炮（4000×1.3）
+      'water_trident': 13000, // 水纹三叉戟（10000×1.3）
+      'cat_mine': 4875, // 猫咪地雷炮
+      'gumball_gun': 14196, // 口香糖枪
+      'robot_head': 13000, // 机器人头
+      'sunflower': 4550, // 向日葵
+      'popcorn_launcher': 5850, // 爆米花发射器
+      'golden_carp': 2600, // 锦鲤
+      'kappa_drone': 11441, // KAPPA无人机
+      'eye_of_death': 7313, // 死亡之眼
+      'big_pumpkin_wheel': 2275, // 大南瓜车轮
+      'small_pumpkin_wheel': 1625, // 小南瓜车轮
+      'onion_thruster': 1560, // 洋葱推进器
+      'flower_hover': 1560, // 鲜花悬浮器
+      // 上一轮遗漏 / 待复核的部件（均 ×1.3，流星雨官方值 5849）
+      'bbq_gun': 5850, // BBQ枪
+      'salmon_cannon': 3900, // 三文鱼大炮
+      'double_laser': 3250, // 双重激光
+      'uncle_sam': 3900, // 山姆大叔
+      'root_whip': 6825, // 根茎之鞭
+      'hairball_thrower': 11700, // 毛球投掷机
+      'meteo_shower': 5849, // 流星雨
+      'sea_monster': 13650, // 海怪（随从 HP 不变）
+      'cat_drone': 7800, // 猫咪无人机
+      'eel': 13000, // 电鳗
+      'plasma_sentry': 5850, // 等离子哨兵
+      'falling_feather': 13715, // 落羽弓
+      'swift_laser': 2860, // 迅捷激光
+    };
+    cnAtkUplift.forEach((id, atk) {
+      final p = map[id];
+      assert(p != null, '国服 ATK 调整表里存在未知部件: $id');
+      if (p != null) map[id] = p.withBaseStats(atk1: atk);
+    });
 
     // 国服所有部件等级上限额外 +2（R6 18→20、其余 20→22）
     return [for (final p in map.values) p.asCn()];
