@@ -61,6 +61,7 @@ const Map<String, ActivityInfo> kActivities = {
     nameEn: 'Gear Run',
     iconAsset: 'assets/cats_icons/gear_run.png',
   ),
+
   /// 大活动待公布（国际服 2026-11-19 起大活动不再按规律）
   'unknown': ActivityInfo(
     id: 'unknown',
@@ -205,8 +206,7 @@ class ActivityCalendar {
   ];
 
   /// 国服 4 天时段轮换顺序（公开，用于展示；2026-09-24 起为最新顺序）
-  static List<String> get cnSequence =>
-      List.unmodifiable(_cn4dSequenceLatest);
+  static List<String> get cnSequence => List.unmodifiable(_cn4dSequenceLatest);
 
   /// 国服 2026-09-17 ~ 2026-09-23 之间的顺序（废铁 / GP 对调版）
   static List<String> get cnSequenceMid => List.unmodifiable(_cn4dSequenceNew);
@@ -719,9 +719,7 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF0E1026) : tint[50],
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isDark ? tint.shade400 : tint.shade200,
-        ),
+        border: Border.all(color: isDark ? tint.shade400 : tint.shade200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1265,16 +1263,16 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
             isCn
                 ? _t(
                     '2026-09-17 起：废铁 与 GP 对调；2026-09-24（周四）19:00 起：'
-                    '改为 GP → 全明星 → 废铁 → 太空（更早的日期按旧顺序）',
+                        '改为 GP → 全明星 → 废铁 → 太空（更早的日期按旧顺序）',
                     'From 2026-09-17: Scrap and GP swapped; from 2026-09-24 19:00: '
-                    'order becomes GP → All Star → Scrap → Space (earlier dates keep the old order)',
+                        'order becomes GP → All Star → Scrap → Space (earlier dates keep the old order)',
                   )
                 : _t(
                     '2026-09-17（周四）19:00 起：轮换顺序不变，整体后移 3 周（此前按旧顺序）；'
-                    '2026-11-19 起大活动不再规律（已知：GP → 齿轮 → 待公布）',
+                        '2026-11-19 起大活动不再规律（已知：GP → 齿轮 → 待公布）',
                     'From 2026-09-17 19:00: same rotation order, shifted 3 weeks later '
-                    '(earlier dates keep the old order); from 2026-11-19 the main '
-                    'activities are no longer regular (known: GP → Gear → TBA)',
+                        '(earlier dates keep the old order); from 2026-11-19 the main '
+                        'activities are no longer regular (known: GP → Gear → TBA)',
                   ),
             style: TextStyle(fontSize: 12, color: Colors.grey[600]),
           ),
