@@ -3696,7 +3696,7 @@ class PartDatabase {
       'blazing_dragon': 15971, // 烈焰巨龙（列表里写作「龙蛋」：12285×1.3）
       'acid_alien': 11700, // 强酸外星人
       'basketball_cannon': 3640, // 篮球大炮
-      'bats': 11400, // 蝙蝠
+      'bats': 10400, // 蝙蝠（8000×1.3）
       'blazing_mace': 3250, // 炽烈狼牙棒
       'spike_strike': 4550, // 突刺
       'bento_drone': 11700, // 便当无人机
@@ -3716,15 +3716,15 @@ class PartDatabase {
       'space_drill': 10400, // 太空钻头
       'daruma_drone': 12870, // 达摩无人机
       'cutter_chainsaw': 5200, // 链锯切割机
-      'cutter_rocket': 3200, // 火箭切割机
+      'cutter_rocket': 3900, // 火箭切割机（3000×1.3）
       'santas_double_rocket': 2275, // 圣诞老人的双火箭
       'santas_laser_bell': 3900, // 圣诞老人的激光铃铛
       'sonic_bell': 9750, // 音铃
       'spicy_barrage': 11700, // 辛辣弹幕
       'rotating_mega_drill_g19': 4550, // 旋转巨型钻头 G-19
       'rotating_hyperboloid_g27': 3250, // 旋转双曲面 G-27
-      'trombone_cannon': 5250, // 长号大炮
-      'water_trident': 11700, // 水纹三叉戟
+      'trombone_cannon': 5200, // 长号大炮（4000×1.3）
+      'water_trident': 13000, // 水纹三叉戟（10000×1.3）
       'cat_mine': 4875, // 猫咪地雷炮
       'gumball_gun': 14196, // 口香糖枪
       'robot_head': 13000, // 机器人头
@@ -3737,6 +3737,20 @@ class PartDatabase {
       'small_pumpkin_wheel': 1625, // 小南瓜车轮
       'onion_thruster': 1560, // 洋葱推进器
       'flower_hover': 1560, // 鲜花悬浮器
+      // 上一轮遗漏 / 待复核的部件（均 ×1.3，流星雨官方值 5849）
+      'bbq_gun': 5850, // BBQ枪
+      'salmon_cannon': 3900, // 三文鱼大炮
+      'double_laser': 3250, // 双重激光
+      'uncle_sam': 3900, // 山姆大叔
+      'root_whip': 6825, // 根茎之鞭
+      'hairball_thrower': 11700, // 毛球投掷机
+      'meteo_shower': 5849, // 流星雨
+      'sea_monster': 13650, // 海怪（随从 HP 不变）
+      'cat_drone': 7800, // 猫咪无人机
+      'eel': 13000, // 电鳗
+      'plasma_sentry': 5850, // 等离子哨兵
+      'falling_feather': 13715, // 落羽弓
+      'swift_laser': 2860, // 迅捷激光
     };
     cnAtkUplift.forEach((id, atk) {
       final p = map[id];
