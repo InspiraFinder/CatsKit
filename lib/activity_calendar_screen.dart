@@ -105,7 +105,7 @@ const Map<String, ActivityInfo> kActivities = {
 ///
 /// **国际服大活动混沌期（2026-11-19 19:00 起）**：
 /// 大活动不再按上述规律（仅大活动；小活动仍照常规律）：
-/// 11-19 = GP、11-26 = 齿轮，之后待公布（`unknown`）。
+/// 11-19 = GP、11-26 = 齿轮、12-03 = 废铁、12-10 = 全明星，之后待公布（`unknown`）。
 ///
 /// 短周期（3天）的小活动按槽位轮换：
 /// - 国服：酒馆 → 王牌（3天普通小活动）→ 24h锦标赛+黑市（循环）
@@ -182,8 +182,14 @@ class ActivityCalendar {
   static const int intlChaosWeek = 13;
 
   /// 混沌期每周的大活动（索引 0 = 2026-11-19 那一周）；
+  /// 已知：11-19 = GP、11-26 = 齿轮、12-03 = 废铁、12-10 = 全明星；
   /// 超出数组长度 = 待公布（`unknown`）
-  static const List<String> _intlChaosWeeks = ['gp', 'gear'];
+  static const List<String> _intlChaosWeeks = [
+    'gp',
+    'gear',
+    'scrap',
+    'allstar',
+  ];
 
   /// 国际服混沌期已知的大活动顺序（公开，用于展示）
   static List<String> get intlChaosSequence =>
@@ -775,10 +781,12 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
             Text(
               _t(
                 '国际服自 2026-11-19 起大活动不再按既往规律轮换'
-                    '（仅大活动；小活动仍规律），未来排期的可信度降低。',
+                    '（仅大活动；小活动仍规律），已知排期仅到 12-10，'
+                    '之后的大活动待公布，未来排期的可信度降低。',
                 'Since 2026-11-19, Intl main activities no longer follow the old '
-                    'rotation (mini activities still do), so future schedule is '
-                    'less reliable.',
+                    'rotation (mini activities still do); the known schedule only '
+                    'extends to 12-10, later main activities are TBA, so future '
+                    'schedule is less reliable.',
               ),
               style: TextStyle(
                 fontSize: 12,
@@ -1269,10 +1277,12 @@ class _ActivityCalendarScreenState extends State<ActivityCalendarScreen> {
                   )
                 : _t(
                     '2026-09-17（周四）19:00 起：轮换顺序不变，整体后移 3 周（此前按旧顺序）；'
-                        '2026-11-19 起大活动不再规律（已知：GP → 齿轮 → 待公布）',
+                        '2026-11-19 起大活动不再规律'
+                        '（已知：GP → 齿轮 → 废铁 → 全明星 → 待公布）',
                     'From 2026-09-17 19:00: same rotation order, shifted 3 weeks later '
                         '(earlier dates keep the old order); from 2026-11-19 the main '
-                        'activities are no longer regular (known: GP → Gear → TBA)',
+                        'activities are no longer regular '
+                        '(known: GP → Gear → Scrap → All Star → TBA)',
                   ),
             style: TextStyle(fontSize: 12, color: Colors.grey[600]),
           ),

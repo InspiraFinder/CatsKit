@@ -30,7 +30,7 @@ import 'mini_slider.dart';
 import 'update_check_utils.dart';
 import 'life_sim/life_sim_screen.dart';
 
-const String appVersion = '2.4.1';
+const String appVersion = '2.4.2';
 
 /// 获取部件在当前语言下的显示名称
 String pn(PartData part, String? locale) {
@@ -5508,8 +5508,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 2),
                   Text(
                     locale == 'zh'
-                        ? '国服数据提供：防防猫、梦游尘世间、MAKI、Pantolone、jcbx5、班某入'
-                        : 'CN data by: 防防猫, 梦游尘世间, MAKI, Pantolone, jcbx5, 班某入',
+                        ? '国服数据提供：防防猫、梦游尘世间、MAKI、Pantolone、jcbx5、纸鸽'
+                        : 'CN data by: 防防猫, 梦游尘世间, MAKI, Pantolone, jcbx5, 纸鸽',
                   ),
                   const SizedBox(height: 2),
                   Text(
