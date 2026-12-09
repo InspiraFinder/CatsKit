@@ -26,11 +26,17 @@ enum StatsIncrementPattern { r1, r2, r3, r4, r5, r6, r6Legacy }
 ///
 /// [maxLevel] 不传时按 SIP 推断（R6/R6Legacy = 18，其余 = 20）；
 /// 国服部件会传入自己的上限（R6 = 20、其余 = 22），超出仍按上限截断。
+///
+/// [cn] 为 true 时启用国服新版曲线（只影响最后两级）：
+/// - R6：19 / 20 级；其余稀有度：21 / 22 级
+/// - 倒数第二级 = 旧版该级数值 × 1.02
+/// - 最高级 = （新的倒数第二级 + 旧公式的一级增量）× 1.02
 double mapToLevel(
   double base,
   int level,
   StatsIncrementPattern sip, {
   int? maxLevel,
+  bool cn = false,
 }) {
   if (level <= 1) return base;
   final maxLv =
@@ -38,6 +44,28 @@ double mapToLevel(
       (sip == StatsIncrementPattern.r6 || sip == StatsIncrementPattern.r6Legacy
           ? 18
           : 20);
+  if (level > maxLv) level = maxLv;
+
+  // 国服：最后两级按「1.02 倍」新曲线
+  if (cn && level >= maxLv - 1) {
+    final prevOld = _mapToLevelRaw(base, maxLv - 1, sip, maxLv);
+    final topOld = _mapToLevelRaw(base, maxLv, sip, maxLv);
+    final step = topOld - prevOld; // 旧公式的「19→20」类增量
+    final newPrev = (prevOld * 1.02).floorToDouble();
+    if (level < maxLv) return newPrev;
+    return ((newPrev + step) * 1.02).floorToDouble();
+  }
+  return _mapToLevelRaw(base, level, sip, maxLv);
+}
+
+/// 旧版成长曲线（[mapToLevel] 的基础计算，不做国服 1.02 修正）
+double _mapToLevelRaw(
+  double base,
+  int level,
+  StatsIncrementPattern sip,
+  int maxLv,
+) {
+  if (level <= 1) return base;
   if (level > maxLv) level = maxLv;
 
   double result = base;
@@ -54,14 +82,13 @@ double mapToLevel(
       delta += delta2;
     }
     return v.toDouble();
-  } else {
-    for (int i = 2; i <= level && i <= 16; i++) {
-      result = (result * 1.2).floorToDouble();
-    }
-    if (level >= 17) {
-      final fixedDelta = ((result * 0.0875) - 1).floorToDouble();
-      result += fixedDelta * (level - 16);
-    }
+  }
+  for (int i = 2; i <= level && i <= 16; i++) {
+    result = (result * 1.2).floorToDouble();
+  }
+  if (level >= 17) {
+    final fixedDelta = ((result * 0.0875) - 1).floorToDouble();
+    result += fixedDelta * (level - 16);
   }
   return result;
 }
@@ -166,17 +193,33 @@ class PartData {
     isCn: true,
   );
 
-  double hp(int level) =>
-      mapToLevel(hp1.toDouble(), level, sip, maxLevel: maxLevel);
-  double atk(int level) =>
-      mapToLevel(atk1.toDouble(), level, sip, maxLevel: maxLevel);
+  double hp(int level) => mapToLevel(
+    hp1.toDouble(),
+    level,
+    sip,
+    maxLevel: maxLevel,
+    cn: isCn,
+  );
+  double atk(int level) => mapToLevel(
+    atk1.toDouble(),
+    level,
+    sip,
+    maxLevel: maxLevel,
+    cn: isCn,
+  );
   double get hpMax => hp(maxLevel);
   double get atkMax => atk(maxLevel);
   double mHp(int level) {
     final s = sip == StatsIncrementPattern.r6Legacy
         ? StatsIncrementPattern.r6
         : sip;
-    return mapToLevel(mHp1.toDouble(), level, s, maxLevel: maxLevel);
+    return mapToLevel(
+      mHp1.toDouble(),
+      level,
+      s,
+      maxLevel: maxLevel,
+      cn: isCn,
+    );
   }
 
   String get categoryLabel {
