@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'fragment_calc_screen.dart';
 import 'fusion_calc_screen.dart';
 import 'championship_build_screen.dart';
 import 'garage_data.dart';
+import 'home_tips_data.dart';
 import 'my_garage_screen.dart';
 import 'part_shape_view.dart';
 import 'parts_data.dart';
@@ -698,11 +700,14 @@ class _MenuGroup {
 
 /// 一级分类下的一个二级模块
 class _MenuSubItem {
+  /// 模块稳定 id（随机 tips 用来定位模块，不参与展示）
+  final String? id;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
   const _MenuSubItem({
+    this.id,
     required this.icon,
     required this.label,
     required this.onTap,
@@ -722,6 +727,9 @@ class MainMenuScreen extends StatefulWidget {
   /// 背景样式：'pattern' 图案水印 / 'solid' 纯色
   final String bgStyle;
   final ValueChanged<String>? onBgStyleChanged;
+
+  /// 顶部随机 tips 的初始索引（不传则在打开时随机挑一条；测试里用来固定）
+  final int? homeTipIndex;
   const MainMenuScreen({
     super.key,
     this.locale = 'zh',
@@ -734,6 +742,7 @@ class MainMenuScreen extends StatefulWidget {
     this.onBgColorChanged,
     this.bgStyle = 'pattern',
     this.onBgStyleChanged,
+    this.homeTipIndex,
   });
 
   @override
@@ -750,6 +759,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   /// 展开的一级分类（默认全部收起，5 个一级选项一屏可见）
   final Set<String> _expandedGroups = <String>{};
 
+  /// 顶部随机 tips 的当前索引
+  late int _tipIndex;
+
   String _t(String zh, String en) => _locale == 'zh' ? zh : en;
 
   @override
@@ -760,6 +772,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     _darkMode = widget.darkMode;
     _bgColor = widget.bgColor;
     _bgStyle = widget.bgStyle;
+    _tipIndex =
+        (widget.homeTipIndex ?? Random().nextInt(kHomeTips.length)) %
+        kHomeTips.length;
   }
 
   @override
@@ -843,6 +858,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       subtitle: _t('模拟真实游戏进程与氪金程度', 'Simulate the real progression'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'lifeSim',
           icon: Icons.videogame_asset,
           label: _t('猫生重开', 'Life Restart'),
           onTap: () => _navigateAndAwaitLocale(
@@ -861,6 +877,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       title: _t('个人功能', 'Personal'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'garage',
           icon: Icons.garage,
           label: _t('我的车库', 'My Garage'),
           onTap: () => _navigateAndAwaitLocale(
@@ -868,6 +885,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'build',
           icon: Icons.build,
           label: _t('组车工具', 'Build Tool'),
           onTap: () => _navigateAndAwaitLocale(
@@ -875,12 +893,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'champBuild',
           icon: Icons.sports_motorsports,
           label: _t('锦标赛组车工具', 'Championship Builder'),
           onTap: () =>
               _navigateAndAwaitLocale(ChampionshipBuildScreen(locale: _locale)),
         ),
         _MenuSubItem(
+          id: 'fragment',
           icon: Icons.auto_awesome,
           label: _t('碎片计算', 'Fragment Calc'),
           onTap: () => _navigateAndAwaitLocale(
@@ -888,6 +908,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'upgradePlan',
           icon: Icons.upgrade,
           label: _t('升级计划', 'Upgrade Plan'),
           onTap: () => _navigateAndAwaitLocale(
@@ -895,6 +916,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'fusion',
           icon: Icons.merge_type,
           label: _t('熔铸计算', 'Fusion Calculator'),
           onTap: () => _navigateAndAwaitLocale(
@@ -909,6 +931,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       title: _t('帮派功能', 'Gang'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'gang',
           icon: Icons.groups_2,
           label: _t('我的帮派', 'My Gang'),
           onTap: () => _navigateAndAwaitLocale(
@@ -916,6 +939,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'vehicleCheck',
           icon: Icons.search,
           label: _t('查车工具', 'Vehicle Check'),
           onTap: () => _navigateAndAwaitLocale(
@@ -932,6 +956,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'gangStats',
           icon: Icons.insights,
           label: _t('帮派统计', 'Gang Stats'),
           onTap: () => _navigateAndAwaitLocale(
@@ -939,11 +964,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'timeCalc',
           icon: Icons.timer,
           label: _t('时间计算', 'Timer'),
           onTap: () => _navigateAndAwaitLocale(TimeCalcScreen(locale: _locale)),
         ),
         _MenuSubItem(
+          id: 'seasonStats',
           icon: Icons.table_chart,
           label: _t('赛季统计', 'Season Stats'),
           onTap: () =>
@@ -957,6 +984,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       title: _t('数据查询', 'Data'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'guide',
           icon: Icons.menu_book,
           label: _t('机制指南', 'Mechanic Guide'),
           onTap: () => _navigateAndAwaitLocale(
@@ -964,6 +992,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'calendar',
           icon: Icons.calendar_month,
           label: _t('活动日历', 'Activity Calendar'),
           onTap: () => _navigateAndAwaitLocale(
@@ -971,6 +1000,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'balance',
           icon: Icons.balance,
           label: _t('历史平衡', 'Balance History'),
           onTap: () => _navigateAndAwaitLocale(
@@ -978,6 +1008,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'maxStats',
           icon: Icons.emoji_events,
           label: _t('极限数值', 'Max Stats'),
           onTap: () => _navigateAndAwaitLocale(
@@ -992,6 +1023,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       title: _t('通用设置', 'Settings'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'settings',
           icon: Icons.settings,
           label: _t('通用设置', 'Settings'),
           onTap: () => _navigateAndAwaitLocale(
@@ -1060,43 +1092,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  // 应用主图标 + 标题（标题在图标右侧）
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Image.asset(
-                          _mainIcon,
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          const Text(
-                            'CatsKit',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _t('工具集', 'Toolkit'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                  // 应用主图标 + 随机 tips（点标题直达对应模块）
+                  _buildHeroTip(context),
                   const SizedBox(height: 18),
                   ...children,
                 ],
@@ -1105,6 +1102,122 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// 换一条 tips（随机，且不会连着重复）
+  void _nextTip() {
+    if (kHomeTips.length <= 1) return;
+    var next = _tipIndex;
+    while (next == _tipIndex) {
+      next = Random().nextInt(kHomeTips.length);
+    }
+    setState(() => _tipIndex = next);
+  }
+
+  /// 点 tips 直接打开对应模块；找不到模块时退化为换一条
+  void _openTip() {
+    final tip = kHomeTips[_tipIndex];
+    for (final group in _menuGroups()) {
+      for (final item in group.items) {
+        if (item.id == tip.itemId) {
+          item.onTap();
+          return;
+        }
+      }
+    }
+    _nextTip();
+  }
+
+  /// 主图标 + 随机 tips（主文字 = 模块名，副文字 = 一句话说明）
+  Widget _buildHeroTip(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tip = kHomeTips[_tipIndex];
+    final hintColor = isDark ? Colors.grey[400] : Colors.grey[600];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.asset(
+            _mainIcon,
+            width: 60,
+            height: 60,
+            fit: BoxFit.cover,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: GestureDetector(
+            key: const ValueKey<String>('home-tip'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _openTip,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Flexible(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: Text(
+                            '「${tip.title(_locale)}」',
+                            key: ValueKey<String>('home-tip-title-$_tipIndex'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.arrow_outward, size: 14, color: hintColor),
+                      const SizedBox(width: 4),
+                      Tooltip(
+                        message: _t('换一条', 'Another tip'),
+                        child: InkResponse(
+                          key: const ValueKey<String>('home-tip-next'),
+                          onTap: _nextTip,
+                          radius: 18,
+                          child: Padding(
+                            padding: const EdgeInsets.all(3),
+                            child: Icon(
+                              Icons.autorenew,
+                              size: 17,
+                              color: hintColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: Text(
+                      tip.desc(_locale),
+                      key: ValueKey<String>('home-tip-desc-$_tipIndex'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.35,
+                        color: hintColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1159,16 +1272,20 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             color: Colors.white,
                           ),
                           const SizedBox(width: 10),
-                          Text(
-                            group.title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              shadows: <Shadow>[
-                                Shadow(color: Colors.black54, blurRadius: 6),
-                              ],
+                          Flexible(
+                            child: Text(
+                              group.title,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                shadows: <Shadow>[
+                                  Shadow(color: Colors.black54, blurRadius: 6),
+                                ],
+                              ),
                             ),
                           ),
                         ],
