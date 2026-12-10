@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'fragment_calc_screen.dart';
 import 'fusion_calc_screen.dart';
 import 'championship_build_screen.dart';
 import 'garage_data.dart';
+import 'home_tips_data.dart';
 import 'my_garage_screen.dart';
 import 'part_shape_view.dart';
 import 'parts_data.dart';
@@ -30,7 +32,7 @@ import 'mini_slider.dart';
 import 'update_check_utils.dart';
 import 'life_sim/life_sim_screen.dart';
 
-const String appVersion = '2.4.2';
+const String appVersion = '2.5.0';
 
 /// 获取部件在当前语言下的显示名称
 String pn(PartData part, String? locale) {
@@ -53,6 +55,8 @@ Future<void> main() async {
   final savedBgColor = prefs.getInt('appBgColor'); // null = 跟随主题默认
   final savedBgStyle =
       prefs.getString('appBgStyle') ?? 'pattern'; // pattern / solid
+  // 主页随机提示（默认开）
+  final savedHomeTips = prefs.getBool('appHomeTips') ?? true;
   // 国服只能使用中文
   if (savedServer == 'cn') {
     savedLocale = 'zh';
@@ -64,6 +68,7 @@ Future<void> main() async {
       initialDarkMode: savedDarkMode,
       initialBgColor: savedBgColor,
       initialBgStyle: savedBgStyle,
+      initialHomeTips: savedHomeTips,
     ),
   );
 }
@@ -78,6 +83,9 @@ class MyApp extends StatefulWidget {
 
   /// 背景样式：'pattern' 图案水印 / 'solid' 纯色
   final String initialBgStyle;
+
+  /// 主页顶部是否显示随机提示（默认开）
+  final bool initialHomeTips;
   const MyApp({
     super.key,
     this.initialLocale = 'zh',
@@ -85,6 +93,7 @@ class MyApp extends StatefulWidget {
     this.initialDarkMode = false,
     this.initialBgColor,
     this.initialBgStyle = 'pattern',
+    this.initialHomeTips = true,
   });
 
   @override
@@ -97,6 +106,7 @@ class _MyAppState extends State<MyApp> {
   late bool _appDarkMode;
   late int? _appBgColor; // 自定义背景色（ARGB），null = 默认
   late String _appBgStyle; // 'pattern' 图案 / 'solid' 纯色
+  late bool _appHomeTips; // 主页随机提示开关
 
   @override
   void initState() {
@@ -106,6 +116,7 @@ class _MyAppState extends State<MyApp> {
     _appDarkMode = widget.initialDarkMode;
     _appBgColor = widget.initialBgColor;
     _appBgStyle = widget.initialBgStyle;
+    _appHomeTips = widget.initialHomeTips;
   }
 
   void _onLocaleChanged(String newLocale) {
@@ -149,6 +160,14 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
+  /// 主页随机提示开关变更
+  void _onHomeTipsChanged(bool newValue) {
+    setState(() => _appHomeTips = newValue);
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setBool('appHomeTips', newValue),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bg = _appBgColor == null ? null : Color(_appBgColor!);
@@ -180,6 +199,8 @@ class _MyAppState extends State<MyApp> {
         onBgColorChanged: _onBgColorChanged,
         bgStyle: _appBgStyle,
         onBgStyleChanged: _onBgStyleChanged,
+        homeTips: _appHomeTips,
+        onHomeTipsChanged: _onHomeTipsChanged,
       ),
     );
   }
@@ -196,6 +217,10 @@ class MainScreen extends StatefulWidget {
   /// 背景样式：'pattern' 图案水印 / 'solid' 纯色
   final String bgStyle;
   final ValueChanged<String>? onBgStyleChanged;
+
+  /// 主页顶部是否显示随机提示
+  final bool homeTips;
+  final ValueChanged<bool>? onHomeTipsChanged;
   const MainScreen({
     super.key,
     this.locale = 'zh',
@@ -206,6 +231,8 @@ class MainScreen extends StatefulWidget {
     this.onBgColorChanged,
     this.bgStyle = 'pattern',
     this.onBgStyleChanged,
+    this.homeTips = true,
+    this.onHomeTipsChanged,
   });
 
   @override
@@ -651,6 +678,7 @@ class _MainScreenState extends State<MainScreen> {
           currentDarkMode: widget.darkMode,
           currentBgColor: widget.bgColor,
           currentBgStyle: widget.bgStyle,
+          currentHomeTips: widget.homeTips,
           currentGithubUpdateUrl: githubUpdateUrl,
           currentMirrorUrl: _mirrorUrl,
         ),
@@ -671,6 +699,9 @@ class _MainScreenState extends State<MainScreen> {
       }
       if (result['bgStyle'] != null) {
         widget.onBgStyleChanged?.call(result['bgStyle'] as String);
+      }
+      if (result['homeTips'] != null) {
+        widget.onHomeTipsChanged?.call(result['homeTips'] as bool);
       }
     }
   }
@@ -698,11 +729,14 @@ class _MenuGroup {
 
 /// 一级分类下的一个二级模块
 class _MenuSubItem {
+  /// 模块稳定 id（随机 tips 用来定位模块，不参与展示）
+  final String? id;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
   const _MenuSubItem({
+    this.id,
     required this.icon,
     required this.label,
     required this.onTap,
@@ -722,6 +756,13 @@ class MainMenuScreen extends StatefulWidget {
   /// 背景样式：'pattern' 图案水印 / 'solid' 纯色
   final String bgStyle;
   final ValueChanged<String>? onBgStyleChanged;
+
+  /// 主页顶部是否显示随机提示（默认开）
+  final bool homeTips;
+  final ValueChanged<bool>? onHomeTipsChanged;
+
+  /// 顶部随机 tips 的初始索引（不传则在打开时随机挑一条；测试里用来固定）
+  final int? homeTipIndex;
   const MainMenuScreen({
     super.key,
     this.locale = 'zh',
@@ -734,6 +775,9 @@ class MainMenuScreen extends StatefulWidget {
     this.onBgColorChanged,
     this.bgStyle = 'pattern',
     this.onBgStyleChanged,
+    this.homeTips = true,
+    this.onHomeTipsChanged,
+    this.homeTipIndex,
   });
 
   @override
@@ -746,9 +790,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   late bool _darkMode;
   late int? _bgColor;
   late String _bgStyle;
+  late bool _homeTips;
 
   /// 展开的一级分类（默认全部收起，5 个一级选项一屏可见）
   final Set<String> _expandedGroups = <String>{};
+
+  /// 顶部随机 tips 的当前索引
+  late int _tipIndex;
 
   String _t(String zh, String en) => _locale == 'zh' ? zh : en;
 
@@ -760,6 +808,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     _darkMode = widget.darkMode;
     _bgColor = widget.bgColor;
     _bgStyle = widget.bgStyle;
+    _homeTips = widget.homeTips;
+    _tipIndex =
+        (widget.homeTipIndex ?? Random().nextInt(kHomeTips.length)) %
+        kHomeTips.length;
   }
 
   @override
@@ -780,6 +832,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     if (widget.bgStyle != oldWidget.bgStyle) {
       _bgStyle = widget.bgStyle;
     }
+    if (widget.homeTips != oldWidget.homeTips) {
+      _homeTips = widget.homeTips;
+    }
   }
 
   /// 导航到子页面，返回时检查语言/服务器是否变更
@@ -788,7 +843,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       context,
       MaterialPageRoute(builder: (_) => screen),
     );
-    if (result != null && mounted) {
+    if (!mounted) return;
+    // 每次回到主页都换一条随机提示（保持新鲜感，帮用户发现新模块）
+    _nextTip();
+    if (result != null) {
       if (result['locale'] != null) {
         final newLocale = result['locale'] as String;
         if (newLocale != _locale) {
@@ -824,6 +882,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           widget.onBgStyleChanged?.call(newStyle);
         }
       }
+      if (result['homeTips'] != null) {
+        final newTips = result['homeTips'] as bool;
+        if (newTips != _homeTips) {
+          setState(() => _homeTips = newTips);
+          widget.onHomeTipsChanged?.call(newTips);
+        }
+      }
     }
   }
 
@@ -843,6 +908,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       subtitle: _t('模拟真实游戏进程与氪金程度', 'Simulate the real progression'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'lifeSim',
           icon: Icons.videogame_asset,
           label: _t('猫生重开', 'Life Restart'),
           onTap: () => _navigateAndAwaitLocale(
@@ -861,6 +927,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       title: _t('个人功能', 'Personal'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'garage',
           icon: Icons.garage,
           label: _t('我的车库', 'My Garage'),
           onTap: () => _navigateAndAwaitLocale(
@@ -868,6 +935,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'build',
           icon: Icons.build,
           label: _t('组车工具', 'Build Tool'),
           onTap: () => _navigateAndAwaitLocale(
@@ -875,12 +943,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'champBuild',
           icon: Icons.sports_motorsports,
           label: _t('锦标赛组车工具', 'Championship Builder'),
           onTap: () =>
               _navigateAndAwaitLocale(ChampionshipBuildScreen(locale: _locale)),
         ),
         _MenuSubItem(
+          id: 'fragment',
           icon: Icons.auto_awesome,
           label: _t('碎片计算', 'Fragment Calc'),
           onTap: () => _navigateAndAwaitLocale(
@@ -888,6 +958,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'upgradePlan',
           icon: Icons.upgrade,
           label: _t('升级计划', 'Upgrade Plan'),
           onTap: () => _navigateAndAwaitLocale(
@@ -895,6 +966,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'fusion',
           icon: Icons.merge_type,
           label: _t('熔铸计算', 'Fusion Calculator'),
           onTap: () => _navigateAndAwaitLocale(
@@ -909,6 +981,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       title: _t('帮派功能', 'Gang'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'gang',
           icon: Icons.groups_2,
           label: _t('我的帮派', 'My Gang'),
           onTap: () => _navigateAndAwaitLocale(
@@ -916,6 +989,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'vehicleCheck',
           icon: Icons.search,
           label: _t('查车工具', 'Vehicle Check'),
           onTap: () => _navigateAndAwaitLocale(
@@ -928,10 +1002,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               onBgColorChanged: widget.onBgColorChanged,
               bgStyle: _bgStyle,
               onBgStyleChanged: widget.onBgStyleChanged,
+              homeTips: _homeTips,
+              onHomeTipsChanged: widget.onHomeTipsChanged,
             ),
           ),
         ),
         _MenuSubItem(
+          id: 'gangStats',
           icon: Icons.insights,
           label: _t('帮派统计', 'Gang Stats'),
           onTap: () => _navigateAndAwaitLocale(
@@ -939,11 +1016,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'timeCalc',
           icon: Icons.timer,
           label: _t('时间计算', 'Timer'),
           onTap: () => _navigateAndAwaitLocale(TimeCalcScreen(locale: _locale)),
         ),
         _MenuSubItem(
+          id: 'seasonStats',
           icon: Icons.table_chart,
           label: _t('赛季统计', 'Season Stats'),
           onTap: () =>
@@ -957,6 +1036,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       title: _t('数据查询', 'Data'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'guide',
           icon: Icons.menu_book,
           label: _t('机制指南', 'Mechanic Guide'),
           onTap: () => _navigateAndAwaitLocale(
@@ -964,6 +1044,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'calendar',
           icon: Icons.calendar_month,
           label: _t('活动日历', 'Activity Calendar'),
           onTap: () => _navigateAndAwaitLocale(
@@ -971,6 +1052,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'balance',
           icon: Icons.balance,
           label: _t('历史平衡', 'Balance History'),
           onTap: () => _navigateAndAwaitLocale(
@@ -978,6 +1060,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         _MenuSubItem(
+          id: 'maxStats',
           icon: Icons.emoji_events,
           label: _t('极限数值', 'Max Stats'),
           onTap: () => _navigateAndAwaitLocale(
@@ -992,6 +1075,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       title: _t('通用设置', 'Settings'),
       items: <_MenuSubItem>[
         _MenuSubItem(
+          id: 'settings',
           icon: Icons.settings,
           label: _t('通用设置', 'Settings'),
           onTap: () => _navigateAndAwaitLocale(
@@ -1001,6 +1085,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               currentDarkMode: _darkMode,
               currentBgColor: _bgColor,
               currentBgStyle: _bgStyle,
+              currentHomeTips: _homeTips,
               currentGithubUpdateUrl:
                   'https://github.com/InspiraFinder/CatsKit/releases',
               currentMirrorUrl: '',
@@ -1060,43 +1145,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  // 应用主图标 + 标题（标题在图标右侧）
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Image.asset(
-                          _mainIcon,
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          const Text(
-                            'CatsKit',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _t('工具集', 'Toolkit'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                  // 应用主图标 + 随机 tips（点标题直达对应模块）
+                  _buildHeroTip(context),
                   const SizedBox(height: 18),
                   ...children,
                 ],
@@ -1105,6 +1155,143 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// 换一条 tips（随机，且不会连着重复）
+  void _nextTip() {
+    if (kHomeTips.length <= 1) return;
+    var next = _tipIndex;
+    while (next == _tipIndex) {
+      next = Random().nextInt(kHomeTips.length);
+    }
+    setState(() => _tipIndex = next);
+  }
+
+  /// 点 tips 直接打开对应模块；找不到模块时退化为换一条
+  void _openTip() {
+    final tip = kHomeTips[_tipIndex];
+    for (final group in _menuGroups()) {
+      for (final item in group.items) {
+        if (item.id == tip.itemId) {
+          item.onTap();
+          return;
+        }
+      }
+    }
+    _nextTip();
+  }
+
+  /// 主图标 + 随机 tips（主文字 = 模块名，副文字 = 一句话说明）
+  Widget _buildHeroTip(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tip = kHomeTips[_tipIndex];
+    final hintColor = isDark ? Colors.grey[400] : Colors.grey[600];
+    final iconWidget = ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image.asset(_mainIcon, width: 60, height: 60, fit: BoxFit.cover),
+    );
+    // 关闭「首页随机提示」：恢复原来的品牌标题
+    if (!_homeTips) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          iconWidget,
+          const SizedBox(width: 12),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text(
+                'CatsKit',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _t('工具集', 'Toolkit'),
+                style: TextStyle(fontSize: 13, color: hintColor),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        iconWidget,
+        const SizedBox(width: 12),
+        Flexible(
+          child: GestureDetector(
+            key: const ValueKey<String>('home-tip'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _openTip,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Flexible(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: Text(
+                            '「${tip.title(_locale)}」',
+                            key: ValueKey<String>('home-tip-title-$_tipIndex'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.arrow_outward, size: 14, color: hintColor),
+                      const SizedBox(width: 4),
+                      Tooltip(
+                        message: _t('换一条', 'Another tip'),
+                        child: InkResponse(
+                          key: const ValueKey<String>('home-tip-next'),
+                          onTap: _nextTip,
+                          radius: 18,
+                          child: Padding(
+                            padding: const EdgeInsets.all(3),
+                            child: Icon(
+                              Icons.autorenew,
+                              size: 17,
+                              color: hintColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: Text(
+                      tip.desc(_locale),
+                      key: ValueKey<String>('home-tip-desc-$_tipIndex'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.35,
+                        color: hintColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1159,16 +1346,20 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             color: Colors.white,
                           ),
                           const SizedBox(width: 10),
-                          Text(
-                            group.title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              shadows: <Shadow>[
-                                Shadow(color: Colors.black54, blurRadius: 6),
-                              ],
+                          Flexible(
+                            child: Text(
+                              group.title,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                shadows: <Shadow>[
+                                  Shadow(color: Colors.black54, blurRadius: 6),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -3620,6 +3811,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// 背景样式：'pattern' 图案水印 / 'solid' 纯色
   final String currentBgStyle;
+
+  /// 主页顶部是否显示随机提示
+  final bool currentHomeTips;
   final String currentGithubUpdateUrl;
   final String currentMirrorUrl;
 
@@ -3630,6 +3824,7 @@ class SettingsScreen extends StatefulWidget {
     this.currentDarkMode = false,
     this.currentBgColor,
     this.currentBgStyle = 'pattern',
+    this.currentHomeTips = true,
     required this.currentGithubUpdateUrl,
     required this.currentMirrorUrl,
   });
@@ -3644,6 +3839,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool darkMode;
   int? bgColor; // 自定义背景色（ARGB），null = 默认
   String bgStyle = 'pattern'; // 'pattern' 图案水印 / 'solid' 纯色
+  bool homeTips = true; // 主页顶部随机提示（默认开）
 
   /// 常用背景色预设（ARGB，不命名）
   static const List<int> bgPresets = [
@@ -3723,6 +3919,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     darkMode = widget.currentDarkMode;
     bgColor = widget.currentBgColor;
     bgStyle = widget.currentBgStyle;
+    homeTips = widget.currentHomeTips;
     updateUrlController = TextEditingController(
       text: widget.currentGithubUpdateUrl,
     );
@@ -4967,6 +5164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'darkMode': darkMode,
             'bgColor': bgColor,
             'bgStyle': bgStyle,
+            'homeTips': homeTips,
             'githubUpdateUrl': updateUrlController.text.trim(),
             'mirrorUrl': mirrorController.text.trim(),
           });
@@ -5100,6 +5298,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onSelectionChanged: (s) => setState(() => bgStyle = s.first),
               ),
             ),
+            // 主页随机提示开关（默认开）
+            SwitchListTile(
+              title: Text(
+                locale == 'zh' ? '首页随机提示' : 'Home random tips',
+              ),
+              subtitle: Text(
+                locale == 'zh'
+                    ? '在主页图标旁随机推荐一个模块，点一下就能打开；关闭后显示 CatsKit 标题'
+                    : 'Show a random module tip next to the home icon (tap it to open); '
+                          'off shows the CatsKit title',
+                style: const TextStyle(fontSize: 12),
+              ),
+              value: homeTips,
+              onChanged: (value) => setState(() => homeTips = value),
+            ),
             // 自定义背景颜色
             _buildBgColorSection(),
             const Divider(),
@@ -5113,6 +5326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'darkMode': darkMode,
                     'bgColor': bgColor,
                     'bgStyle': bgStyle,
+                    'homeTips': homeTips,
                     'githubUpdateUrl': updateUrlController.text.trim(),
                     'mirrorUrl': mirrorController.text.trim(),
                   });
