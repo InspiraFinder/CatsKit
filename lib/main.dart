@@ -32,7 +32,7 @@ import 'mini_slider.dart';
 import 'update_check_utils.dart';
 import 'life_sim/life_sim_screen.dart';
 
-const String appVersion = '2.4.2';
+const String appVersion = '2.5.0';
 
 /// 获取部件在当前语言下的显示名称
 String pn(PartData part, String? locale) {
@@ -55,6 +55,8 @@ Future<void> main() async {
   final savedBgColor = prefs.getInt('appBgColor'); // null = 跟随主题默认
   final savedBgStyle =
       prefs.getString('appBgStyle') ?? 'pattern'; // pattern / solid
+  // 主页随机提示（默认开）
+  final savedHomeTips = prefs.getBool('appHomeTips') ?? true;
   // 国服只能使用中文
   if (savedServer == 'cn') {
     savedLocale = 'zh';
@@ -66,6 +68,7 @@ Future<void> main() async {
       initialDarkMode: savedDarkMode,
       initialBgColor: savedBgColor,
       initialBgStyle: savedBgStyle,
+      initialHomeTips: savedHomeTips,
     ),
   );
 }
@@ -80,6 +83,9 @@ class MyApp extends StatefulWidget {
 
   /// 背景样式：'pattern' 图案水印 / 'solid' 纯色
   final String initialBgStyle;
+
+  /// 主页顶部是否显示随机提示（默认开）
+  final bool initialHomeTips;
   const MyApp({
     super.key,
     this.initialLocale = 'zh',
@@ -87,6 +93,7 @@ class MyApp extends StatefulWidget {
     this.initialDarkMode = false,
     this.initialBgColor,
     this.initialBgStyle = 'pattern',
+    this.initialHomeTips = true,
   });
 
   @override
@@ -99,6 +106,7 @@ class _MyAppState extends State<MyApp> {
   late bool _appDarkMode;
   late int? _appBgColor; // 自定义背景色（ARGB），null = 默认
   late String _appBgStyle; // 'pattern' 图案 / 'solid' 纯色
+  late bool _appHomeTips; // 主页随机提示开关
 
   @override
   void initState() {
@@ -108,6 +116,7 @@ class _MyAppState extends State<MyApp> {
     _appDarkMode = widget.initialDarkMode;
     _appBgColor = widget.initialBgColor;
     _appBgStyle = widget.initialBgStyle;
+    _appHomeTips = widget.initialHomeTips;
   }
 
   void _onLocaleChanged(String newLocale) {
@@ -151,6 +160,14 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
+  /// 主页随机提示开关变更
+  void _onHomeTipsChanged(bool newValue) {
+    setState(() => _appHomeTips = newValue);
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setBool('appHomeTips', newValue),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bg = _appBgColor == null ? null : Color(_appBgColor!);
@@ -182,6 +199,8 @@ class _MyAppState extends State<MyApp> {
         onBgColorChanged: _onBgColorChanged,
         bgStyle: _appBgStyle,
         onBgStyleChanged: _onBgStyleChanged,
+        homeTips: _appHomeTips,
+        onHomeTipsChanged: _onHomeTipsChanged,
       ),
     );
   }
@@ -198,6 +217,10 @@ class MainScreen extends StatefulWidget {
   /// 背景样式：'pattern' 图案水印 / 'solid' 纯色
   final String bgStyle;
   final ValueChanged<String>? onBgStyleChanged;
+
+  /// 主页顶部是否显示随机提示
+  final bool homeTips;
+  final ValueChanged<bool>? onHomeTipsChanged;
   const MainScreen({
     super.key,
     this.locale = 'zh',
@@ -208,6 +231,8 @@ class MainScreen extends StatefulWidget {
     this.onBgColorChanged,
     this.bgStyle = 'pattern',
     this.onBgStyleChanged,
+    this.homeTips = true,
+    this.onHomeTipsChanged,
   });
 
   @override
@@ -653,6 +678,7 @@ class _MainScreenState extends State<MainScreen> {
           currentDarkMode: widget.darkMode,
           currentBgColor: widget.bgColor,
           currentBgStyle: widget.bgStyle,
+          currentHomeTips: widget.homeTips,
           currentGithubUpdateUrl: githubUpdateUrl,
           currentMirrorUrl: _mirrorUrl,
         ),
@@ -673,6 +699,9 @@ class _MainScreenState extends State<MainScreen> {
       }
       if (result['bgStyle'] != null) {
         widget.onBgStyleChanged?.call(result['bgStyle'] as String);
+      }
+      if (result['homeTips'] != null) {
+        widget.onHomeTipsChanged?.call(result['homeTips'] as bool);
       }
     }
   }
@@ -728,6 +757,10 @@ class MainMenuScreen extends StatefulWidget {
   final String bgStyle;
   final ValueChanged<String>? onBgStyleChanged;
 
+  /// 主页顶部是否显示随机提示（默认开）
+  final bool homeTips;
+  final ValueChanged<bool>? onHomeTipsChanged;
+
   /// 顶部随机 tips 的初始索引（不传则在打开时随机挑一条；测试里用来固定）
   final int? homeTipIndex;
   const MainMenuScreen({
@@ -742,6 +775,8 @@ class MainMenuScreen extends StatefulWidget {
     this.onBgColorChanged,
     this.bgStyle = 'pattern',
     this.onBgStyleChanged,
+    this.homeTips = true,
+    this.onHomeTipsChanged,
     this.homeTipIndex,
   });
 
@@ -755,6 +790,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   late bool _darkMode;
   late int? _bgColor;
   late String _bgStyle;
+  late bool _homeTips;
 
   /// 展开的一级分类（默认全部收起，5 个一级选项一屏可见）
   final Set<String> _expandedGroups = <String>{};
@@ -772,6 +808,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     _darkMode = widget.darkMode;
     _bgColor = widget.bgColor;
     _bgStyle = widget.bgStyle;
+    _homeTips = widget.homeTips;
     _tipIndex =
         (widget.homeTipIndex ?? Random().nextInt(kHomeTips.length)) %
         kHomeTips.length;
@@ -795,6 +832,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     if (widget.bgStyle != oldWidget.bgStyle) {
       _bgStyle = widget.bgStyle;
     }
+    if (widget.homeTips != oldWidget.homeTips) {
+      _homeTips = widget.homeTips;
+    }
   }
 
   /// 导航到子页面，返回时检查语言/服务器是否变更
@@ -803,7 +843,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       context,
       MaterialPageRoute(builder: (_) => screen),
     );
-    if (result != null && mounted) {
+    if (!mounted) return;
+    // 每次回到主页都换一条随机提示（保持新鲜感，帮用户发现新模块）
+    _nextTip();
+    if (result != null) {
       if (result['locale'] != null) {
         final newLocale = result['locale'] as String;
         if (newLocale != _locale) {
@@ -837,6 +880,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         if (newStyle != _bgStyle) {
           setState(() => _bgStyle = newStyle);
           widget.onBgStyleChanged?.call(newStyle);
+        }
+      }
+      if (result['homeTips'] != null) {
+        final newTips = result['homeTips'] as bool;
+        if (newTips != _homeTips) {
+          setState(() => _homeTips = newTips);
+          widget.onHomeTipsChanged?.call(newTips);
         }
       }
     }
@@ -952,6 +1002,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               onBgColorChanged: widget.onBgColorChanged,
               bgStyle: _bgStyle,
               onBgStyleChanged: widget.onBgStyleChanged,
+              homeTips: _homeTips,
+              onHomeTipsChanged: widget.onHomeTipsChanged,
             ),
           ),
         ),
@@ -1033,6 +1085,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               currentDarkMode: _darkMode,
               currentBgColor: _bgColor,
               currentBgStyle: _bgStyle,
+              currentHomeTips: _homeTips,
               currentGithubUpdateUrl:
                   'https://github.com/InspiraFinder/CatsKit/releases',
               currentMirrorUrl: '',
@@ -1134,18 +1187,39 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tip = kHomeTips[_tipIndex];
     final hintColor = isDark ? Colors.grey[400] : Colors.grey[600];
+    final iconWidget = ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image.asset(_mainIcon, width: 60, height: 60, fit: BoxFit.cover),
+    );
+    // 关闭「首页随机提示」：恢复原来的品牌标题
+    if (!_homeTips) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          iconWidget,
+          const SizedBox(width: 12),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text(
+                'CatsKit',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _t('工具集', 'Toolkit'),
+                style: TextStyle(fontSize: 13, color: hintColor),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Image.asset(
-            _mainIcon,
-            width: 60,
-            height: 60,
-            fit: BoxFit.cover,
-          ),
-        ),
+        iconWidget,
         const SizedBox(width: 12),
         Flexible(
           child: GestureDetector(
@@ -3737,6 +3811,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// 背景样式：'pattern' 图案水印 / 'solid' 纯色
   final String currentBgStyle;
+
+  /// 主页顶部是否显示随机提示
+  final bool currentHomeTips;
   final String currentGithubUpdateUrl;
   final String currentMirrorUrl;
 
@@ -3747,6 +3824,7 @@ class SettingsScreen extends StatefulWidget {
     this.currentDarkMode = false,
     this.currentBgColor,
     this.currentBgStyle = 'pattern',
+    this.currentHomeTips = true,
     required this.currentGithubUpdateUrl,
     required this.currentMirrorUrl,
   });
@@ -3761,6 +3839,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool darkMode;
   int? bgColor; // 自定义背景色（ARGB），null = 默认
   String bgStyle = 'pattern'; // 'pattern' 图案水印 / 'solid' 纯色
+  bool homeTips = true; // 主页顶部随机提示（默认开）
 
   /// 常用背景色预设（ARGB，不命名）
   static const List<int> bgPresets = [
@@ -3840,6 +3919,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     darkMode = widget.currentDarkMode;
     bgColor = widget.currentBgColor;
     bgStyle = widget.currentBgStyle;
+    homeTips = widget.currentHomeTips;
     updateUrlController = TextEditingController(
       text: widget.currentGithubUpdateUrl,
     );
@@ -5084,6 +5164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'darkMode': darkMode,
             'bgColor': bgColor,
             'bgStyle': bgStyle,
+            'homeTips': homeTips,
             'githubUpdateUrl': updateUrlController.text.trim(),
             'mirrorUrl': mirrorController.text.trim(),
           });
@@ -5217,6 +5298,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onSelectionChanged: (s) => setState(() => bgStyle = s.first),
               ),
             ),
+            // 主页随机提示开关（默认开）
+            SwitchListTile(
+              title: Text(
+                locale == 'zh' ? '首页随机提示' : 'Home random tips',
+              ),
+              subtitle: Text(
+                locale == 'zh'
+                    ? '在主页图标旁随机推荐一个模块，点一下就能打开；关闭后显示 CatsKit 标题'
+                    : 'Show a random module tip next to the home icon (tap it to open); '
+                          'off shows the CatsKit title',
+                style: const TextStyle(fontSize: 12),
+              ),
+              value: homeTips,
+              onChanged: (value) => setState(() => homeTips = value),
+            ),
             // 自定义背景颜色
             _buildBgColorSection(),
             const Divider(),
@@ -5230,6 +5326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'darkMode': darkMode,
                     'bgColor': bgColor,
                     'bgStyle': bgStyle,
+                    'homeTips': homeTips,
                     'githubUpdateUrl': updateUrlController.text.trim(),
                     'mirrorUrl': mirrorController.text.trim(),
                   });
