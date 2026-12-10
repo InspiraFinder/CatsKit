@@ -31,6 +31,9 @@ enum StatsIncrementPattern { r1, r2, r3, r4, r5, r6, r6Legacy }
 /// - R6：19 / 20 级；其余稀有度：21 / 22 级
 /// - 倒数第二级 = 旧版该级数值 × 1.02
 /// - 最高级 = （新的倒数第二级 + 旧公式的一级增量）× 1.02
+///
+/// 注意：新曲线只适用于 **HP / ATK**；随从 HP（[PartData.mHp]）仍用旧曲线，
+/// 调用时要传 `cn: false`。
 double mapToLevel(
   double base,
   int level,
@@ -236,12 +239,13 @@ class PartData {
     final s = sip == StatsIncrementPattern.r6Legacy
         ? StatsIncrementPattern.r6
         : sip;
+    // 随从 HP 不参与国服新版曲线（18→19 / 19→20 的新口径只用于 HP / ATK）
     return mapToLevel(
       mHp1.toDouble(),
       level,
       s,
       maxLevel: maxLevel,
-      cn: isCn,
+      cn: false,
     );
   }
 

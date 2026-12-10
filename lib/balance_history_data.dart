@@ -98,13 +98,17 @@ String balanceOrdinalSuffix(int ordinal) {
 
 /// 历次平衡性调整（最新在前）
 const List<BalancePatch> kBalanceHistory = [
-  // 2026-12-10 国服：武器 / 有攻击力部件 ATK 约 +30%，另调整 19/20（R6）与 21/22（其余）级成长曲线
+  // 2026-12-09 国服：武器 / 有攻击力部件 ATK 约 +30%，另调整 19/20（R6）与 21/22（其余）级成长曲线
+  // （新曲线只作用于 HP / ATK，随从 HP 仍用旧曲线）
   BalancePatch(
-    date: '2026-12-10',
+    date: '2026-12-09',
     server: 'cn',
-    noteZh: '武器与有攻击力部件 ATK 约 +30%；R6 的 19/20 级、其余稀有度的 21/22 级改用新成长曲线',
+    noteZh:
+        '武器与有攻击力部件 ATK 约 +30%；R6 的 19/20 级、其余稀有度的 21/22 级'
+        '改用新成长曲线（仅 HP / ATK，随从 HP 不变）',
     noteEn:
-        'Weapons/ATK parts get ~+30% ATK; new curve for R6 Lv19-20 and other rarities Lv21-22',
+        'Weapons/ATK parts get ~+30% ATK; new curve for R6 Lv19-20 and other '
+        'rarities Lv21-22 (HP/ATK only, minion HP unchanged)',
     changes: [
       BalanceChange(
         partName: '爆米花发射器',
@@ -510,7 +514,7 @@ const List<BalancePatch> kBalanceHistory = [
         field: 'note',
         oldValue: '',
         newValue:
-            '等级曲线：R6 19/20 级、其余 21/22 级改为新版曲线（倒数第二级 ×1.02，最高级再按旧公式递进后 ×1.02）',
+            '等级曲线：R6 19/20 级、其余 21/22 级改为新版曲线（倒数第二级 ×1.02，最高级再按旧公式递进后 ×1.02）；该曲线只用于 HP / ATK，随从 HP 仍用旧曲线',
       ),
     ],
   ),
