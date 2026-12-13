@@ -66,6 +66,27 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # windows runner 镜像（20261207.335 起）不再自带 unzip，
+      # 而 subosito/flutter-action 的 setup.sh 用 unzip 解压 SDK（缓存未命中时），
+      # 否则会在 Setup Flutter 以 exit 127 失败。
+      # 参考 subosito/flutter-action#408。
+      - name: Ensure unzip available
+        shell: pwsh
+        run: |
+          $chocoBin = Join-Path $env:ProgramData 'chocolatey\bin'
+          $unzipExe = Join-Path $chocoBin 'unzip.exe'
+          if (Get-Command unzip -ErrorAction SilentlyContinue) {
+            Write-Host 'unzip already available'
+          } else {
+            Write-Host 'unzip missing on this runner image, installing via Chocolatey'
+            choco install unzip -y --no-progress
+            if (-not (Test-Path $unzipExe)) {
+              throw 'unzip installation failed'
+            }
+          }
+          # 追加到 GITHUB_PATH，后续步骤（含 flutter-action 的 bash setup.sh）都能找到
+          $chocoBin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
