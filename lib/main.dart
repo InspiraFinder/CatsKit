@@ -20,6 +20,7 @@ import 'parts_data.dart';
 import 'parts_shape_data.dart';
 import 'time_calc_screen.dart';
 import 'update_downloader.dart';
+import 'update_routes.dart';
 import 'activity_calendar_screen.dart';
 import 'upgrade_plan_screen.dart';
 import 'gang_data.dart';
@@ -3802,6 +3803,168 @@ class _PartDataScreen extends StatelessWidget {
 }
 
 // ==================== 设置界面 ====================
+/// 下载线路面板：并发测速 + 固定某条线路
+class _RouteDialog extends StatefulWidget {
+  final RoutePool pool;
+  final String locale;
+  const _RouteDialog({required this.pool, required this.locale});
+
+  @override
+  State<_RouteDialog> createState() => _RouteDialogState();
+}
+
+class _RouteDialogState extends State<_RouteDialog> {
+  /// 测速用的样例地址（仓库源码包，任何线路都能取到）
+  static const String _sampleUrl =
+      'https://github.com/InspiraFinder/CatsKit/archive/refs/heads/main.zip';
+
+  Future<List<RouteProbeResult>>? _future;
+
+  String _t(String zh, String en) => widget.locale == 'zh' ? zh : en;
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  void _run() {
+    setState(() {
+      _future = widget.pool.probeAll(_sampleUrl).then((list) async {
+        await widget.pool.save();
+        return list;
+      });
+    });
+  }
+
+  String _healthText(String prefix) {
+    final s = widget.pool.health[prefix];
+    if (s == null) return '';
+    final total = s.ok + s.fail;
+    if (total == 0) return '';
+    final pct = (s.ok * 100 / total).round();
+    return _t('历史成功率 $pct%（$total 次）', 'Success $pct% ($total)');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AlertDialog(
+      title: Text(_t('下载线路', 'Download routes')),
+      content: SizedBox(
+        width: 420,
+        height: 400,
+        child: FutureBuilder<List<RouteProbeResult>>(
+          future: _future,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 12),
+                    Text(
+                      _t('正在并发测速…', 'Probing routes…'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final results = snap.data ?? const <RouteProbeResult>[];
+            return ListView(
+              children: <Widget>[
+                ListTile(
+                  dense: true,
+                  leading: Icon(
+                    widget.pool.pinnedPrefix.isEmpty
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    color: Colors.teal,
+                  ),
+                  title: Text(_t('自动选择（推荐）', 'Auto (recommended)')),
+                  subtitle: Text(
+                    _t('按历史成功率与实测速度自动排序', 'Ranked by success rate and speed'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  onTap: () async {
+                    await widget.pool.pin('');
+                    if (mounted) Navigator.pop(context);
+                  },
+                ),
+                const Divider(height: 1),
+                ...results.map((r) {
+                  final pinned =
+                      widget.pool.pinnedPrefix == r.route.prefix &&
+                      r.route.prefix.isNotEmpty;
+                  final name = r.route.isDirect
+                      ? _t('直连', 'Direct')
+                      : r.route.name;
+                  final health = _healthText(r.route.prefix);
+                  final detail = r.ok
+                      ? 'HTTP ${r.statusCode} · ${r.latencyMs} ms'
+                      : (r.error ?? 'HTTP ${r.statusCode}');
+                  return ListTile(
+                    dense: true,
+                    enabled: r.ok,
+                    leading: Icon(
+                      pinned
+                          ? Icons.check_circle
+                          : (r.ok
+                                ? Icons.radio_button_unchecked
+                                : Icons.error_outline),
+                      color: pinned
+                          ? Colors.teal
+                          : (r.ok ? null : Colors.redAccent),
+                      size: 20,
+                    ),
+                    title: Text(name),
+                    subtitle: Text(
+                      health.isEmpty ? detail : '$detail · $health',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    onTap: r.ok
+                        ? () async {
+                            await widget.pool.pin(r.route.prefix);
+                            if (mounted) Navigator.pop(context);
+                          }
+                        : null,
+                  );
+                }),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    _t(
+                      '测速只请求首包（Range 0-0），不会真的下载文件；'
+                          '固定某条线路后，下载会优先走它，失效时仍会自动换线。',
+                      'Probing only fetches the first byte. A pinned route is '
+                          'tried first; download still fails over automatically.',
+                    ),
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.4,
+                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(onPressed: _run, child: Text(_t('重新测速', 'Re-test'))),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(_t('关闭', 'Close')),
+        ),
+      ],
+    );
+  }
+}
+
 class SettingsScreen extends StatefulWidget {
   final String currentLocale;
   final String currentServer;
@@ -3884,6 +4047,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// 当前的下载引擎（暂停/停止时用）
   UpdateDownloader? _downloader;
 
+  /// 当前更新包的 sha256（来自 release API 的 digest，可为空）
+  String? _expectedSha256;
+
+  /// 线路池（设置页「下载线路」与下载都有用）
+  RoutePool? _routePool;
+
   /// 最近一次「检测更新 / 下载更新包」失败时的日志（可一键复制给开发者）
   String updateErrorLog = '';
 
@@ -3934,6 +4103,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (saved.isNotEmpty && mounted) {
         setState(() => updateErrorLog = saved);
       }
+    });
+
+    // 线路池：先用本地缓存，后台刷新远端 routes.json
+    RoutePool.load().then((pool) {
+      if (!mounted) return;
+      setState(() => _routePool = pool);
+      pool.refreshRemote();
     });
   }
 
@@ -4267,6 +4443,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (asset != null) {
             assetUrl = asset['browser_download_url'] as String?;
             assetName = asset['name'] as String?;
+            _expectedSha256 = asset['digest'] as String?;
           }
         }
         processReleaseTag(
@@ -4540,6 +4717,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     final asset = pickPlatformAsset(assets);
+    _expectedSha256 = asset?['digest'] as String?;
     processReleaseTag(
       tagName,
       assetUrl:
@@ -4587,7 +4765,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _opLog.clear();
     _logOp('开始下载更新包: $url');
     _logOp('保存目录: ${downloadDir.path}');
-    _logOp('候选线路: ${urlCandidates(url).length} 条');
+
+    // 线路池：按历史成功率/速度排序，自定义镜像置顶
+    final pool = _routePool ?? await RoutePool.load();
+    _routePool = pool;
+    final urls = pool.candidates(
+      url,
+      customMirror: mirrorController.text.trim(),
+    );
+    _logOp('候选线路: ${urls.length} 条');
 
     setState(() {
       isDownloading = true;
@@ -4600,11 +4786,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final dl = UpdateDownloader(
       config: UpdateDownloadConfig(
-        urls: urlCandidates(url),
+        urls: urls,
         directory: downloadDir.path,
         fileName: fileName,
+        expectedSha256: _expectedSha256,
       ),
       onLog: _logOp,
+      onRouteResult: (routeUrl, ok, bps) =>
+          pool.report(routeUrl, ok: ok, speedBps: bps, byUrl: true),
       onProgress: (s) {
         if (!mounted) return;
         setState(() {
@@ -4646,6 +4835,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     } finally {
       _downloader = null;
+      // 线路健康度落盘（下次优先用快的）
+      pool.save();
       if (mounted) {
         setState(() {
           isDownloading = false;
@@ -5101,6 +5292,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// 线路摘要文案
+  String _routeSummaryText() {
+    final pool = _routePool;
+    final pinned = pool?.pinnedPrefix ?? '';
+    if (pinned.isEmpty) {
+      return locale == 'zh'
+          ? '自动：按历史成功率与实测速度排序（含直连与公益镜像）'
+          : 'Auto: ranked by success rate and speed';
+    }
+    var name = pinned;
+    for (final r in pool?.routes ?? const <UpdateRouteEntry>[]) {
+      if (r.prefix == pinned) {
+        name = r.name;
+        break;
+      }
+    }
+    return locale == 'zh' ? '固定线路：$name' : 'Pinned: $name';
+  }
+
+  Future<void> _openRouteDialog() async {
+    final pool = _routePool ?? await RoutePool.load();
+    _routePool = pool;
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _RouteDialog(pool: pool, locale: locale),
+    );
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope<Map<String, dynamic>>(
@@ -5259,6 +5480,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               value: homeTips,
               onChanged: (value) => setState(() => homeTips = value),
+            ),
+            // 下载线路（P2）
+            ListTile(
+              leading: const Icon(Icons.alt_route, size: 20),
+              title: Text(locale == 'zh' ? '下载线路' : 'Download routes'),
+              subtitle: Text(
+                _routeSummaryText(),
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: TextButton(
+                onPressed: _openRouteDialog,
+                child: Text(locale == 'zh' ? '测速/选择' : 'Test / pick'),
+              ),
             ),
             // 自定义背景颜色
             _buildBgColorSection(),

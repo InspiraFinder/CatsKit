@@ -27,6 +27,8 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+
 /// 下载配置
 class UpdateDownloadConfig {
   /// 候选地址（已按优先级排好：镜像 → 直连 → 其它镜像）
@@ -44,12 +46,17 @@ class UpdateDownloadConfig {
   /// 小于这个大小就不分片
   final int minSegmentBytes;
 
+  /// 期望的 sha256（GitHub release 附件 digest 字段，去掉 `sha256:` 前缀）；
+  /// 为 null 时只校验总长度
+  final String? expectedSha256;
+
   const UpdateDownloadConfig({
     required this.urls,
     required this.directory,
     required this.fileName,
     this.maxSegments = 8,
     this.minSegmentBytes = 2 * 1024 * 1024,
+    this.expectedSha256,
   });
 }
 
@@ -150,10 +157,19 @@ class UpdateDownloader {
   final void Function(UpdateDownloadSnapshot snapshot)? onProgress;
   final void Function(String message)? onLog;
 
+  /// 线路结果回调（供线路池记录成功率/速度）
+  final void Function(String url, bool ok, double bytesPerSecond)?
+  onRouteResult;
+
   static const Duration _connectTimeout = Duration(seconds: 15);
   static const Duration _readTimeout = Duration(seconds: 15);
 
-  UpdateDownloader({required this.config, this.onProgress, this.onLog});
+  UpdateDownloader({
+    required this.config,
+    this.onProgress,
+    this.onLog,
+    this.onRouteResult,
+  });
 
   bool _paused = false;
   bool _canceled = false;
@@ -175,6 +191,24 @@ class UpdateDownloader {
 
   /// 分片线程全部退出时完成（取消/暂停时用）
   Completer<void>? _workersDone;
+
+  // ---- 卡顿自愈（P1）----
+
+  /// 各分片正在使用的 client（看门狗关闭它 = 强制重连）
+  final Map<int, HttpClient> _activeClients = <int, HttpClient>{};
+
+  /// 各分片累计字节（用于算分片速度）
+  final Map<int, int> _segBytes = <int, int>{};
+
+  /// 上一轮看门狗采样
+  final Map<int, int> _prevSegBytes = <int, int>{};
+  final Map<int, int> _slowTicks = <int, int>{};
+
+  int _peakTotalBps = 0;
+  int _boostCount = 0;
+  int _lastBoostMs = 0;
+  int _boostLowTicks = 0;
+  Timer? _watchdog;
 
   UpdateDownloadPhase _phase = UpdateDownloadPhase.probing;
 
@@ -271,6 +305,7 @@ class UpdateDownloader {
   void _killRoute(String url, String reason) {
     if (_dead.add(url)) {
       onLog?.call('线路拉黑（$reason）: $url');
+      onRouteResult?.call(url, false, 0);
     }
   }
 
@@ -317,13 +352,16 @@ class UpdateDownloader {
             _killRoute(url, 'Content-Range 解析失败');
             continue;
           }
+          onRouteResult?.call(url, true, 0);
           return _ProbeResult(url, total, true);
         }
         if (code == HttpStatus.ok) {
           final len = res.contentLength;
           final total = len > 0 ? len : -1;
-          await res.drain<void>();
+          // 不支持 Range：不下载整包，直接断开（吞掉后续错误）
+          res.listen((_) {}, onError: (_) {});
           client.close(force: true);
+          onRouteResult?.call(url, true, 0);
           return _ProbeResult(url, total, false);
         }
         await res.drain<void>();
@@ -364,6 +402,7 @@ class UpdateDownloader {
     final errors = <Object>[];
     final done = Completer<void>();
     _workersDone = done;
+    _startWatchdog();
     try {
       await Future.wait<void>(<Future<void>>[
         for (var i = 0; i < ranges.length; i++)
@@ -372,6 +411,7 @@ class UpdateDownloader {
           }),
       ]);
     } finally {
+      _stopWatchdog();
       if (!done.isCompleted) done.complete();
     }
 
@@ -395,6 +435,97 @@ class UpdateDownloader {
     _phase = UpdateDownloadPhase.merging;
     _emit(force: true);
     return _mergeParts(ranges);
+  }
+
+  // ---------- 卡顿自愈（P1） ----------
+
+  void _startWatchdog() {
+    _peakTotalBps = 0;
+    _boostCount = 0;
+    _lastBoostMs = 0;
+    _boostLowTicks = 0;
+    _prevSegBytes.clear();
+    _slowTicks.clear();
+    _segBytes.clear();
+    _watchdog?.cancel();
+    _watchdog = Timer.periodic(
+      const Duration(milliseconds: 1500),
+      (_) => _watchdogTick(),
+    );
+  }
+
+  void _stopWatchdog() {
+    _watchdog?.cancel();
+    _watchdog = null;
+    _activeClients.clear();
+  }
+
+  /// 每 1.5s 采样：踢掉掉队分片；整体降速时全体重连
+  void _watchdogTick() {
+    if (_canceled || _paused || _segBytes.isEmpty) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final speeds = <int, double>{};
+    var totalBps = 0.0;
+    _segBytes.forEach((i, bytes) {
+      final prev = _prevSegBytes[i] ?? 0;
+      final bps = (bytes - prev) * 1000 / 1500;
+      speeds[i] = bps;
+      totalBps += bps;
+    });
+    _prevSegBytes
+      ..clear()
+      ..addAll(_segBytes);
+    if (totalBps > _peakTotalBps) _peakTotalBps = totalBps.round();
+
+    // ① 慢分片：低于中位数 1/3 连续 3 轮 → 断开重连（会换线路）
+    if (speeds.length > 1) {
+      final sorted = speeds.values.toList()..sort();
+      final median = sorted[sorted.length ~/ 2];
+      if (median > 0) {
+        for (final e in speeds.entries) {
+          if (e.value < median / 3) {
+            final n = (_slowTicks[e.key] ?? 0) + 1;
+            _slowTicks[e.key] = n;
+            if (n >= 3) {
+              _slowTicks[e.key] = 0;
+              _kickSegment(e.key, '分片速度偏低');
+            }
+          } else {
+            _slowTicks[e.key] = 0;
+          }
+        }
+      }
+    }
+
+    // ② 整体降速：连续 2 轮低于峰值 45% → 全体重连（≤ 5 次，间隔 ≥ 25s）
+    final remaining = _total > 0 ? _total - _received : 0;
+    if (_peakTotalBps > 0 && remaining > 8 * 1024 * 1024) {
+      if (totalBps < _peakTotalBps * 0.45) {
+        _boostLowTicks++;
+      } else {
+        _boostLowTicks = 0;
+      }
+      if (_boostLowTicks >= 2 &&
+          _boostCount < 5 &&
+          now - _lastBoostMs > 25 * 1000) {
+        _boostLowTicks = 0;
+        _boostCount++;
+        _lastBoostMs = now;
+        onLog?.call('整体速度下降，全体重连提速（第 $_boostCount 次）');
+        for (final i in _activeClients.keys.toList()) {
+          _kickSegment(i, '整体提速');
+        }
+      }
+    }
+  }
+
+  void _kickSegment(int index, String reason) {
+    final client = _activeClients[index];
+    if (client == null) return;
+    onLog?.call('分片 $index 断开重连（$reason）');
+    try {
+      client.close(force: true);
+    } catch (_) {}
   }
 
   List<_Range> _planRanges(int total) {
@@ -487,6 +618,7 @@ class UpdateDownloader {
       }
 
       final client = _newClient();
+      _activeClients[index] = client;
       RandomAccessFile? raf;
       try {
         final req = await client
@@ -513,6 +645,7 @@ class UpdateDownloader {
           if (_paused) break;
           await raf.writeFrom(chunk);
           _received += chunk.length;
+          _segBytes[index] = (_segBytes[index] ?? 0) + chunk.length;
           _emit();
         }
         stalls = 0;
@@ -531,6 +664,7 @@ class UpdateDownloader {
         stalls++;
         onLog?.call('分片 $index HTTP 异常: ${e.message}');
       } finally {
+        _activeClients.remove(index);
         try {
           await raf?.close();
         } catch (_) {}
@@ -665,13 +799,46 @@ class UpdateDownloader {
       } catch (_) {}
       throw UpdateDownloadException('分片合并不完整（$written / $_total 字节），已保留分片可重试');
     }
+
+    // 完整性校验（P1）：GitHub 提供了 digest 就比 sha256，否则只靠长度
+    final expected = _normalizeSha256(config.expectedSha256);
+    if (expected != null) {
+      final actual = await _sha256Of(tmp);
+      if (actual != expected) {
+        try {
+          tmp.deleteSync();
+        } catch (_) {}
+        throw UpdateDownloadException(
+          '校验失败（sha256 不一致：期望 ${expected.substring(0, 12)}…，'
+          '实际 ${actual.substring(0, 12)}…）',
+        );
+      }
+      onLog?.call('sha256 校验通过');
+    }
+
     if (out.existsSync()) out.deleteSync();
     final f = await tmp.rename(finalPath);
     await _cleanupParts(deleteMeta: true);
     _phase = UpdateDownloadPhase.done;
     _emit(force: true);
     onLog?.call('下载完成: ${f.path}');
+    onRouteResult?.call(_currentUrl ?? '', true, _speed);
     return f;
+  }
+
+  /// 去掉 `sha256:` 前缀并转小写；非 64 位十六进制返回 null
+  static String? _normalizeSha256(String? raw) {
+    if (raw == null) return null;
+    var s = raw.trim().toLowerCase();
+    if (s.startsWith('sha256:')) s = s.substring(7);
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(s)) return null;
+    return s;
+  }
+
+  /// 流式计算文件 sha256
+  static Future<String> _sha256Of(File file) async {
+    final digest = await sha256.bind(file.openRead()).first;
+    return digest.toString();
   }
 
   // ---------- 工具 ----------

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "updated": "2026-12-13",
+  "routes": [
+    { "name": "直连", "prefix": "" },
+    { "name": "gh-proxy.com", "prefix": "https://gh-proxy.com/" },
+    { "name": "ghproxy.net", "prefix": "https://ghproxy.net/" },
+    { "name": "ghproxy.com", "prefix": "https://ghproxy.com/" },
+    { "name": "ghfast.top", "prefix": "https://ghfast.top/" },
+    { "name": "gh.xiu2.xyz", "prefix": "https://gh.xiu2.xyz/" },
+    { "name": "mirror.ghproxy.com", "prefix": "https://mirror.ghproxy.com/" },
+    { "name": "cors.isteed.cc", "prefix": "https://cors.isteed.cc/" },
+    { "name": "hub.gitmirror.com", "prefix": "https://hub.gitmirror.com/" },
+    { "name": "gh-proxy.net", "prefix": "https://gh-proxy.net/" }
+  ]
+}
