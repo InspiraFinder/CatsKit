@@ -19,6 +19,7 @@ import 'part_shape_view.dart';
 import 'parts_data.dart';
 import 'parts_shape_data.dart';
 import 'time_calc_screen.dart';
+import 'update_downloader.dart';
 import 'activity_calendar_screen.dart';
 import 'upgrade_plan_screen.dart';
 import 'gang_data.dart';
@@ -3877,14 +3878,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   double downloadProgress = 0;
   String downloadSpeed = '';
   String downloadedSize = '';
-  int lastReceivedBytes = 0;
-  int lastSpeedTime = 0;
-  StreamSubscription? streamSub;
-  bool cancelRequested = false;
-  HttpClientResponse? downloadResponse;
   int totalDownloadBytes = 0;
-  final List<List<int>> downloadChunks = [];
   String downloadedFilePath = '';
+
+  /// 当前的下载引擎（暂停/停止时用）
+  UpdateDownloader? _downloader;
 
   /// 最近一次「检测更新 / 下载更新包」失败时的日志（可一键复制给开发者）
   String updateErrorLog = '';
@@ -4568,144 +4566,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
-    cancelRequested = false;
-    isPaused = false;
-    downloadChunks.clear();
-    totalDownloadBytes = 0;
+    // 文件名取自地址最后一段（release 附件名是固定的）
+    final fileName =
+        uri.pathSegments.isNotEmpty && uri.pathSegments.last.isNotEmpty
+        ? uri.pathSegments.last
+        : 'catskit_update_package.bin';
+
+    // 获取可写下载目录（使用用户自定义路径）
+    final customPath = downloadPathController.text.trim();
+    final dirPath = customPath.isNotEmpty
+        ? customPath
+        : (Platform.isAndroid
+              ? '${Directory.systemTemp.path}${Platform.pathSeparator}CatsKit'
+              : '${Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? Directory.current.path}${Platform.pathSeparator}Downloads');
+    final downloadDir = Directory(dirPath);
+    if (!await downloadDir.exists()) {
+      await downloadDir.create(recursive: true);
+    }
 
     _opLog.clear();
     _logOp('开始下载更新包: $url');
+    _logOp('保存目录: ${downloadDir.path}');
+    _logOp('候选线路: ${urlCandidates(url).length} 条');
 
     setState(() {
       isDownloading = true;
+      isPaused = false;
       downloadProgress = 0;
       downloadSpeed = '';
       downloadedSize = '';
-      lastReceivedBytes = 0;
-      lastSpeedTime = 0;
+      totalDownloadBytes = 0;
     });
 
+    final dl = UpdateDownloader(
+      config: UpdateDownloadConfig(
+        urls: urlCandidates(url),
+        directory: downloadDir.path,
+        fileName: fileName,
+      ),
+      onLog: _logOp,
+      onProgress: (s) {
+        if (!mounted) return;
+        setState(() {
+          totalDownloadBytes = s.received;
+          if (s.total > 0) downloadProgress = s.progress;
+          downloadSpeed = _formatSpeed(s.bytesPerSecond);
+          downloadedSize = s.total > 0
+              ? '${_formatSize(s.received)} / ${_formatSize(s.total)}'
+              : _formatSize(s.received);
+        });
+      },
+    );
+    _downloader = dl;
+
     try {
-      final client = HttpClient()
-        ..connectionTimeout = const Duration(seconds: 15)
-        ..badCertificateCallback = (_, _, _) => true;
-
-      final headers = <String, String>{
-        'User-Agent': 'CatsKit',
-        'Accept-Language': 'zh-CN,zh;q=0.9',
-      };
-
-      final response = await tryFetchUrls(
-        client,
-        urlCandidates(url),
-        headers: headers,
-        onLog: _logOp,
-      );
-
-      if (response.statusCode != HttpStatus.ok) {
-        throw HttpException('HTTP ${response.statusCode}');
-      }
-
-      downloadResponse = response;
-      final totalBytes = response.contentLength ?? -1;
-      lastReceivedBytes = 0;
-      lastSpeedTime = DateTime.now().millisecondsSinceEpoch;
-
-      final completer = Completer<void>();
-      streamSub = response.listen(
-        (chunk) {
-          if (cancelRequested) {
-            streamSub?.cancel();
-            downloadResponse = null;
-            completer.complete();
-            return;
-          }
-
-          downloadChunks.add(chunk);
-          totalDownloadBytes += chunk.length;
-
-          final now = DateTime.now().millisecondsSinceEpoch;
-          final elapsed = now - lastSpeedTime;
-
-          if (elapsed >= 1000) {
-            final deltaBytes = totalDownloadBytes - lastReceivedBytes;
-            final speedBps = deltaBytes / (elapsed / 1000);
-            downloadSpeed = speedBps >= 1024 * 1024
-                ? '${(speedBps / (1024 * 1024)).toStringAsFixed(1)} MB/s'
-                : '${(speedBps / 1024).toStringAsFixed(0)} KB/s';
-            lastReceivedBytes = totalDownloadBytes;
-            lastSpeedTime = now;
-          }
-
-          downloadedSize = totalDownloadBytes >= 1024 * 1024
-              ? '${(totalDownloadBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
-              : '${(totalDownloadBytes / 1024).toStringAsFixed(0)} KB';
-
-          if (totalBytes > 0) {
-            downloadProgress = totalDownloadBytes / totalBytes;
-          }
-
-          if (mounted) setState(() {});
-        },
-        onDone: () {
-          if (totalBytes < 0) downloadProgress = 1;
-          completer.complete();
-        },
-        onError: (e) {
-          if (!completer.isCompleted) completer.completeError(e);
-        },
-        cancelOnError: false,
-      );
-
-      await completer.future;
-
-      if (cancelRequested) {
-        if (mounted) {
-          setState(() {
-            isDownloading = false;
-            isPaused = false;
-          });
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('下载已取消')));
-        }
-        return;
-      }
-
-      final bytes = downloadChunks.fold<List<int>>(<int>[], (a, b) {
-        a.addAll(b);
-        return a;
-      });
-
-      final fileName =
-          uri.pathSegments.isNotEmpty && uri.pathSegments.last.isNotEmpty
-          ? uri.pathSegments.last
-          : 'catskit_update_package.bin';
-      // 获取可写下载目录（使用用户自定义路径）
-      final customPath = downloadPathController.text.trim();
-      final downloadDir = Directory(
-        customPath.isNotEmpty
-            ? customPath
-            : (Platform.isAndroid
-                  ? '${Directory.systemTemp.path}${Platform.pathSeparator}CatsKit'
-                  : '${Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? Directory.current.path}${Platform.pathSeparator}Downloads'),
-      );
-      if (!await downloadDir.exists()) {
-        await downloadDir.create(recursive: true);
-      }
-
-      final outputFile = File(
-        '${downloadDir.path}${Platform.pathSeparator}$fileName',
-      );
-      await outputFile.writeAsBytes(bytes, flush: true);
-
-      downloadedFilePath = outputFile.path;
-
-      if (!mounted) return;
+      final file = await dl.start();
+      if (file == null || !mounted) return;
+      downloadedFilePath = file.path;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '更新包已下载到: ${locale == 'zh' ? '${outputFile.path}，可点击安装按钮进行安装' : '${outputFile.path}, click install to proceed'}',
+            locale == 'zh'
+                ? '更新包已下载到: ${file.path}，可点击安装按钮进行安装'
+                : 'Downloaded to ${file.path}. Tap install to proceed',
           ),
         ),
       );
@@ -4722,13 +4645,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
     } finally {
+      _downloader = null;
       if (mounted) {
         setState(() {
           isDownloading = false;
           isPaused = false;
+          downloadSpeed = '';
         });
       }
     }
+  }
+
+  /// 字节数转可读大小
+  static String _formatSize(int bytes) {
+    if (bytes < 0) return '-';
+    if (bytes >= 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+    }
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    return '$bytes B';
+  }
+
+  /// 速度转可读文本
+  static String _formatSpeed(double bytesPerSecond) {
+    if (bytesPerSecond <= 0) return '';
+    if (bytesPerSecond >= 1024 * 1024) {
+      return '${(bytesPerSecond / (1024 * 1024)).toStringAsFixed(1)} MB/s';
+    }
+    return '${(bytesPerSecond / 1024).toStringAsFixed(0)} KB/s';
   }
 
   /// 安装下载的更新包
@@ -4759,24 +4706,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// 暂停 / 继续：已下分片保留，继续时从断点接着下
   void onPauseResume() {
+    final dl = _downloader;
+    if (dl == null) return;
     if (isPaused) {
-      streamSub?.resume();
+      dl.resume();
     } else {
-      streamSub?.pause();
+      dl.pause();
     }
-    setState(() {
-      isPaused = !isPaused;
-    });
+    setState(() => isPaused = !isPaused);
   }
 
   void onStopDownload() {
-    cancelRequested = true;
-    streamSub?.cancel();
-    downloadResponse = null;
+    final dl = _downloader;
+    _downloader = null;
+    dl?.cancel();
     setState(() {
       isDownloading = false;
       isPaused = false;
+      downloadSpeed = '';
     });
     ScaffoldMessenger.of(
       context,
@@ -5300,9 +5249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             // 主页随机提示开关（默认开）
             SwitchListTile(
-              title: Text(
-                locale == 'zh' ? '首页随机提示' : 'Home random tips',
-              ),
+              title: Text(locale == 'zh' ? '首页随机提示' : 'Home random tips'),
               subtitle: Text(
                 locale == 'zh'
                     ? '在主页图标旁随机推荐一个模块，点一下就能打开；关闭后显示 CatsKit 标题'
