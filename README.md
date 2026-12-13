@@ -69,7 +69,42 @@
 
 - QQ Group: 791499287
 
-## 📦 未签名应用安装指南
+## � 自建下载加速节点（可选）
+
+App 内的「检测更新 / 下载更新包」走**线路池 + 多连接分片 + 断点续传**：优先直连，
+失败时自动换公益镜像（`gh-proxy.com`、`ghproxy.net` 等）。公益镜像经常整站挂掉或被限流，
+所以线路表可以由仓库根目录的 [`routes.json`](routes.json) 远程更新（App 12 小时拉一次，
+拉不到就用本地缓存/内置表），**改线路不用发版**。
+
+想更稳可以自建一个 Cloudflare Worker 反代（免费额度每天 10 万次请求，个人下载足够）：
+
+```js
+// Cloudflare Worker：把 https://your-domain/<github 原始 URL> 转发到 GitHub
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    // 去掉最前面的 "/"，剩下就是原始地址（例如 https://github.com/...）
+    const target = decodeURIComponent(url.pathname.slice(1)) + url.search;
+    if (!/^https?:\/\//.test(target)) {
+      return new Response('usage: https://your-domain/https://github.com/owner/repo/releases/download/...', { status: 400 });
+    }
+    const resp = await fetch(target, {
+      method: request.method,
+      headers: request.headers,
+      redirect: 'follow',
+    });
+    // 透传关键头，Range/断点续传才能正常工作
+    const headers = new Headers(resp.headers);
+    headers.set('Access-Control-Allow-Origin', '*');
+    return new Response(resp.body, { status: resp.status, headers });
+  },
+};
+```
+
+部署后把地址填进 App「设置 → 下载线路 → 自定义镜像」即可（前缀形式：`https://your-domain/`）。
+设置页还能对每条线路**并发测速**并固定使用某条；下载过程中若某条线路变慢/超时，会自动断开重连或换线。
+
+## �📦 未签名应用安装指南
 
 > iOS 版为**未签名 IPA**（`CatsKit-ios-*.ipa`），无法直接安装到未越狱设备。以下为手机端安装方法，按 iOS 版本选择合适方案即可。
 

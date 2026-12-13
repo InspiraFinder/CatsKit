@@ -19,6 +19,8 @@ import 'part_shape_view.dart';
 import 'parts_data.dart';
 import 'parts_shape_data.dart';
 import 'time_calc_screen.dart';
+import 'update_downloader.dart';
+import 'update_routes.dart';
 import 'activity_calendar_screen.dart';
 import 'upgrade_plan_screen.dart';
 import 'gang_data.dart';
@@ -32,7 +34,7 @@ import 'mini_slider.dart';
 import 'update_check_utils.dart';
 import 'life_sim/life_sim_screen.dart';
 
-const String appVersion = '2.5.0';
+const String appVersion = '2.5.1';
 
 /// 获取部件在当前语言下的显示名称
 String pn(PartData part, String? locale) {
@@ -3801,6 +3803,168 @@ class _PartDataScreen extends StatelessWidget {
 }
 
 // ==================== 设置界面 ====================
+/// 下载线路面板：并发测速 + 固定某条线路
+class _RouteDialog extends StatefulWidget {
+  final RoutePool pool;
+  final String locale;
+  const _RouteDialog({required this.pool, required this.locale});
+
+  @override
+  State<_RouteDialog> createState() => _RouteDialogState();
+}
+
+class _RouteDialogState extends State<_RouteDialog> {
+  /// 测速用的样例地址（仓库源码包，任何线路都能取到）
+  static const String _sampleUrl =
+      'https://github.com/InspiraFinder/CatsKit/archive/refs/heads/main.zip';
+
+  Future<List<RouteProbeResult>>? _future;
+
+  String _t(String zh, String en) => widget.locale == 'zh' ? zh : en;
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  void _run() {
+    setState(() {
+      _future = widget.pool.probeAll(_sampleUrl).then((list) async {
+        await widget.pool.save();
+        return list;
+      });
+    });
+  }
+
+  String _healthText(String prefix) {
+    final s = widget.pool.health[prefix];
+    if (s == null) return '';
+    final total = s.ok + s.fail;
+    if (total == 0) return '';
+    final pct = (s.ok * 100 / total).round();
+    return _t('历史成功率 $pct%（$total 次）', 'Success $pct% ($total)');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AlertDialog(
+      title: Text(_t('下载线路', 'Download routes')),
+      content: SizedBox(
+        width: 420,
+        height: 400,
+        child: FutureBuilder<List<RouteProbeResult>>(
+          future: _future,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 12),
+                    Text(
+                      _t('正在并发测速…', 'Probing routes…'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final results = snap.data ?? const <RouteProbeResult>[];
+            return ListView(
+              children: <Widget>[
+                ListTile(
+                  dense: true,
+                  leading: Icon(
+                    widget.pool.pinnedPrefix.isEmpty
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    color: Colors.teal,
+                  ),
+                  title: Text(_t('自动选择（推荐）', 'Auto (recommended)')),
+                  subtitle: Text(
+                    _t('按历史成功率与实测速度自动排序', 'Ranked by success rate and speed'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  onTap: () async {
+                    await widget.pool.pin('');
+                    if (mounted) Navigator.pop(context);
+                  },
+                ),
+                const Divider(height: 1),
+                ...results.map((r) {
+                  final pinned =
+                      widget.pool.pinnedPrefix == r.route.prefix &&
+                      r.route.prefix.isNotEmpty;
+                  final name = r.route.isDirect
+                      ? _t('直连', 'Direct')
+                      : r.route.name;
+                  final health = _healthText(r.route.prefix);
+                  final detail = r.ok
+                      ? 'HTTP ${r.statusCode} · ${r.latencyMs} ms'
+                      : (r.error ?? 'HTTP ${r.statusCode}');
+                  return ListTile(
+                    dense: true,
+                    enabled: r.ok,
+                    leading: Icon(
+                      pinned
+                          ? Icons.check_circle
+                          : (r.ok
+                                ? Icons.radio_button_unchecked
+                                : Icons.error_outline),
+                      color: pinned
+                          ? Colors.teal
+                          : (r.ok ? null : Colors.redAccent),
+                      size: 20,
+                    ),
+                    title: Text(name),
+                    subtitle: Text(
+                      health.isEmpty ? detail : '$detail · $health',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    onTap: r.ok
+                        ? () async {
+                            await widget.pool.pin(r.route.prefix);
+                            if (mounted) Navigator.pop(context);
+                          }
+                        : null,
+                  );
+                }),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    _t(
+                      '测速只请求首包（Range 0-0），不会真的下载文件；'
+                          '固定某条线路后，下载会优先走它，失效时仍会自动换线。',
+                      'Probing only fetches the first byte. A pinned route is '
+                          'tried first; download still fails over automatically.',
+                    ),
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.4,
+                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(onPressed: _run, child: Text(_t('重新测速', 'Re-test'))),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(_t('关闭', 'Close')),
+        ),
+      ],
+    );
+  }
+}
+
 class SettingsScreen extends StatefulWidget {
   final String currentLocale;
   final String currentServer;
@@ -3877,14 +4041,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   double downloadProgress = 0;
   String downloadSpeed = '';
   String downloadedSize = '';
-  int lastReceivedBytes = 0;
-  int lastSpeedTime = 0;
-  StreamSubscription? streamSub;
-  bool cancelRequested = false;
-  HttpClientResponse? downloadResponse;
   int totalDownloadBytes = 0;
-  final List<List<int>> downloadChunks = [];
   String downloadedFilePath = '';
+
+  /// 当前的下载引擎（暂停/停止时用）
+  UpdateDownloader? _downloader;
+
+  /// 当前更新包的 sha256（来自 release API 的 digest，可为空）
+  String? _expectedSha256;
+
+  /// 线路池（设置页「下载线路」与下载都有用）
+  RoutePool? _routePool;
 
   /// 最近一次「检测更新 / 下载更新包」失败时的日志（可一键复制给开发者）
   String updateErrorLog = '';
@@ -3936,6 +4103,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (saved.isNotEmpty && mounted) {
         setState(() => updateErrorLog = saved);
       }
+    });
+
+    // 线路池：先用本地缓存，后台刷新远端 routes.json
+    RoutePool.load().then((pool) {
+      if (!mounted) return;
+      setState(() => _routePool = pool);
+      pool.refreshRemote();
     });
   }
 
@@ -4269,6 +4443,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (asset != null) {
             assetUrl = asset['browser_download_url'] as String?;
             assetName = asset['name'] as String?;
+            _expectedSha256 = asset['digest'] as String?;
           }
         }
         processReleaseTag(
@@ -4542,6 +4717,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     final asset = pickPlatformAsset(assets);
+    _expectedSha256 = asset?['digest'] as String?;
     processReleaseTag(
       tagName,
       assetUrl:
@@ -4568,144 +4744,80 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
-    cancelRequested = false;
-    isPaused = false;
-    downloadChunks.clear();
-    totalDownloadBytes = 0;
+    // 文件名取自地址最后一段（release 附件名是固定的）
+    final fileName =
+        uri.pathSegments.isNotEmpty && uri.pathSegments.last.isNotEmpty
+        ? uri.pathSegments.last
+        : 'catskit_update_package.bin';
+
+    // 获取可写下载目录（使用用户自定义路径）
+    final customPath = downloadPathController.text.trim();
+    final dirPath = customPath.isNotEmpty
+        ? customPath
+        : (Platform.isAndroid
+              ? '${Directory.systemTemp.path}${Platform.pathSeparator}CatsKit'
+              : '${Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? Directory.current.path}${Platform.pathSeparator}Downloads');
+    final downloadDir = Directory(dirPath);
+    if (!await downloadDir.exists()) {
+      await downloadDir.create(recursive: true);
+    }
 
     _opLog.clear();
     _logOp('开始下载更新包: $url');
+    _logOp('保存目录: ${downloadDir.path}');
+
+    // 线路池：按历史成功率/速度排序，自定义镜像置顶
+    final pool = _routePool ?? await RoutePool.load();
+    _routePool = pool;
+    final urls = pool.candidates(
+      url,
+      customMirror: mirrorController.text.trim(),
+    );
+    _logOp('候选线路: ${urls.length} 条');
 
     setState(() {
       isDownloading = true;
+      isPaused = false;
       downloadProgress = 0;
       downloadSpeed = '';
       downloadedSize = '';
-      lastReceivedBytes = 0;
-      lastSpeedTime = 0;
+      totalDownloadBytes = 0;
     });
 
+    final dl = UpdateDownloader(
+      config: UpdateDownloadConfig(
+        urls: urls,
+        directory: downloadDir.path,
+        fileName: fileName,
+        expectedSha256: _expectedSha256,
+      ),
+      onLog: _logOp,
+      onRouteResult: (routeUrl, ok, bps) =>
+          pool.report(routeUrl, ok: ok, speedBps: bps, byUrl: true),
+      onProgress: (s) {
+        if (!mounted) return;
+        setState(() {
+          totalDownloadBytes = s.received;
+          if (s.total > 0) downloadProgress = s.progress;
+          downloadSpeed = _formatSpeed(s.bytesPerSecond);
+          downloadedSize = s.total > 0
+              ? '${_formatSize(s.received)} / ${_formatSize(s.total)}'
+              : _formatSize(s.received);
+        });
+      },
+    );
+    _downloader = dl;
+
     try {
-      final client = HttpClient()
-        ..connectionTimeout = const Duration(seconds: 15)
-        ..badCertificateCallback = (_, _, _) => true;
-
-      final headers = <String, String>{
-        'User-Agent': 'CatsKit',
-        'Accept-Language': 'zh-CN,zh;q=0.9',
-      };
-
-      final response = await tryFetchUrls(
-        client,
-        urlCandidates(url),
-        headers: headers,
-        onLog: _logOp,
-      );
-
-      if (response.statusCode != HttpStatus.ok) {
-        throw HttpException('HTTP ${response.statusCode}');
-      }
-
-      downloadResponse = response;
-      final totalBytes = response.contentLength ?? -1;
-      lastReceivedBytes = 0;
-      lastSpeedTime = DateTime.now().millisecondsSinceEpoch;
-
-      final completer = Completer<void>();
-      streamSub = response.listen(
-        (chunk) {
-          if (cancelRequested) {
-            streamSub?.cancel();
-            downloadResponse = null;
-            completer.complete();
-            return;
-          }
-
-          downloadChunks.add(chunk);
-          totalDownloadBytes += chunk.length;
-
-          final now = DateTime.now().millisecondsSinceEpoch;
-          final elapsed = now - lastSpeedTime;
-
-          if (elapsed >= 1000) {
-            final deltaBytes = totalDownloadBytes - lastReceivedBytes;
-            final speedBps = deltaBytes / (elapsed / 1000);
-            downloadSpeed = speedBps >= 1024 * 1024
-                ? '${(speedBps / (1024 * 1024)).toStringAsFixed(1)} MB/s'
-                : '${(speedBps / 1024).toStringAsFixed(0)} KB/s';
-            lastReceivedBytes = totalDownloadBytes;
-            lastSpeedTime = now;
-          }
-
-          downloadedSize = totalDownloadBytes >= 1024 * 1024
-              ? '${(totalDownloadBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
-              : '${(totalDownloadBytes / 1024).toStringAsFixed(0)} KB';
-
-          if (totalBytes > 0) {
-            downloadProgress = totalDownloadBytes / totalBytes;
-          }
-
-          if (mounted) setState(() {});
-        },
-        onDone: () {
-          if (totalBytes < 0) downloadProgress = 1;
-          completer.complete();
-        },
-        onError: (e) {
-          if (!completer.isCompleted) completer.completeError(e);
-        },
-        cancelOnError: false,
-      );
-
-      await completer.future;
-
-      if (cancelRequested) {
-        if (mounted) {
-          setState(() {
-            isDownloading = false;
-            isPaused = false;
-          });
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('下载已取消')));
-        }
-        return;
-      }
-
-      final bytes = downloadChunks.fold<List<int>>(<int>[], (a, b) {
-        a.addAll(b);
-        return a;
-      });
-
-      final fileName =
-          uri.pathSegments.isNotEmpty && uri.pathSegments.last.isNotEmpty
-          ? uri.pathSegments.last
-          : 'catskit_update_package.bin';
-      // 获取可写下载目录（使用用户自定义路径）
-      final customPath = downloadPathController.text.trim();
-      final downloadDir = Directory(
-        customPath.isNotEmpty
-            ? customPath
-            : (Platform.isAndroid
-                  ? '${Directory.systemTemp.path}${Platform.pathSeparator}CatsKit'
-                  : '${Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? Directory.current.path}${Platform.pathSeparator}Downloads'),
-      );
-      if (!await downloadDir.exists()) {
-        await downloadDir.create(recursive: true);
-      }
-
-      final outputFile = File(
-        '${downloadDir.path}${Platform.pathSeparator}$fileName',
-      );
-      await outputFile.writeAsBytes(bytes, flush: true);
-
-      downloadedFilePath = outputFile.path;
-
-      if (!mounted) return;
+      final file = await dl.start();
+      if (file == null || !mounted) return;
+      downloadedFilePath = file.path;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '更新包已下载到: ${locale == 'zh' ? '${outputFile.path}，可点击安装按钮进行安装' : '${outputFile.path}, click install to proceed'}',
+            locale == 'zh'
+                ? '更新包已下载到: ${file.path}，可点击安装按钮进行安装'
+                : 'Downloaded to ${file.path}. Tap install to proceed',
           ),
         ),
       );
@@ -4722,13 +4834,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
     } finally {
+      _downloader = null;
+      // 线路健康度落盘（下次优先用快的）
+      pool.save();
       if (mounted) {
         setState(() {
           isDownloading = false;
           isPaused = false;
+          downloadSpeed = '';
         });
       }
     }
+  }
+
+  /// 字节数转可读大小
+  static String _formatSize(int bytes) {
+    if (bytes < 0) return '-';
+    if (bytes >= 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+    }
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    return '$bytes B';
+  }
+
+  /// 速度转可读文本
+  static String _formatSpeed(double bytesPerSecond) {
+    if (bytesPerSecond <= 0) return '';
+    if (bytesPerSecond >= 1024 * 1024) {
+      return '${(bytesPerSecond / (1024 * 1024)).toStringAsFixed(1)} MB/s';
+    }
+    return '${(bytesPerSecond / 1024).toStringAsFixed(0)} KB/s';
   }
 
   /// 安装下载的更新包
@@ -4759,24 +4897,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// 暂停 / 继续：已下分片保留，继续时从断点接着下
   void onPauseResume() {
+    final dl = _downloader;
+    if (dl == null) return;
     if (isPaused) {
-      streamSub?.resume();
+      dl.resume();
     } else {
-      streamSub?.pause();
+      dl.pause();
     }
-    setState(() {
-      isPaused = !isPaused;
-    });
+    setState(() => isPaused = !isPaused);
   }
 
   void onStopDownload() {
-    cancelRequested = true;
-    streamSub?.cancel();
-    downloadResponse = null;
+    final dl = _downloader;
+    _downloader = null;
+    dl?.cancel();
     setState(() {
       isDownloading = false;
       isPaused = false;
+      downloadSpeed = '';
     });
     ScaffoldMessenger.of(
       context,
@@ -5152,6 +5292,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// 线路摘要文案
+  String _routeSummaryText() {
+    final pool = _routePool;
+    final pinned = pool?.pinnedPrefix ?? '';
+    if (pinned.isEmpty) {
+      return locale == 'zh'
+          ? '自动：按历史成功率与实测速度排序（含直连与公益镜像）'
+          : 'Auto: ranked by success rate and speed';
+    }
+    var name = pinned;
+    for (final r in pool?.routes ?? const <UpdateRouteEntry>[]) {
+      if (r.prefix == pinned) {
+        name = r.name;
+        break;
+      }
+    }
+    return locale == 'zh' ? '固定线路：$name' : 'Pinned: $name';
+  }
+
+  Future<void> _openRouteDialog() async {
+    final pool = _routePool ?? await RoutePool.load();
+    _routePool = pool;
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _RouteDialog(pool: pool, locale: locale),
+    );
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope<Map<String, dynamic>>(
@@ -5300,9 +5470,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             // 主页随机提示开关（默认开）
             SwitchListTile(
-              title: Text(
-                locale == 'zh' ? '首页随机提示' : 'Home random tips',
-              ),
+              title: Text(locale == 'zh' ? '首页随机提示' : 'Home random tips'),
               subtitle: Text(
                 locale == 'zh'
                     ? '在主页图标旁随机推荐一个模块，点一下就能打开；关闭后显示 CatsKit 标题'
@@ -5312,6 +5480,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               value: homeTips,
               onChanged: (value) => setState(() => homeTips = value),
+            ),
+            // 下载线路（P2）
+            ListTile(
+              leading: const Icon(Icons.alt_route, size: 20),
+              title: Text(locale == 'zh' ? '下载线路' : 'Download routes'),
+              subtitle: Text(
+                _routeSummaryText(),
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: TextButton(
+                onPressed: _openRouteDialog,
+                child: Text(locale == 'zh' ? '测速/选择' : 'Test / pick'),
+              ),
             ),
             // 自定义背景颜色
             _buildBgColorSection(),
