@@ -108,8 +108,8 @@ class _SynergyCalculatorState extends State<SynergyCalculator> {
             const SizedBox(height: 6),
             Text(
               zh
-                  ? '点选实测样例，再改成自己的数值。武器按未装攻击箱计算。'
-                  : 'Load a tested example, then edit the values. Weapons assume no attack toolboxes.',
+                  ? '选择示例后可修改数值。武器按未装攻击箱计算。'
+                  : 'Choose an example and edit the values. Weapons assume no attack toolboxes.',
             ),
             const SizedBox(height: 6),
             Wrap(

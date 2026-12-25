@@ -2147,9 +2147,9 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
     id: 'championship_car',
     titleZh: '锦标赛战车',
     titleEn: 'Championship Car',
-    summaryZh: '25 档部件的等级上限、生命与攻击估算、技能和工具箱。用实测案例验算协同加成，比较直融和杠杆融合的经验与金币。',
+    summaryZh: '25 档部件的等级上限、属性计算、技能与工具箱、协同加成和融合成本。',
     summaryEn:
-        'Level caps for 25 tiers, stat estimates, skills and toolboxes. Check synergy against observed cards and compare direct and chain fusion.',
+        'Level caps for 25 tiers, stat formulas, skills, toolboxes, synergy and fusion costs.',
     icon: Icons.directions_car,
     color: Colors.teal,
     keywords: <String>[
@@ -2458,14 +2458,10 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             'minion\'s HP **gets no bonus at all**.',
       ),
       GuideBlock.tip(
-        '**车身和武器的每级增量要看具体部件。** 下文按参考系数估算。军用三星部件从 1 级到 16 级共升 15 次，'
-            '扣除装车加成后，滑头生命从 2,349 到 4,149，平均每级 +120。机枪攻击从 1,720 到 3,220，每级 +100，'
-            '死亡射灯从 689 到 1,289，每级 +40。不能给所有军用车身套 +90，也不能给所有军用武器套 +40。'
-            '有实物时优先使用卡片读数，先排除工具箱和装车加成。其他材质尚未逐一验证。',
-        '**The increment depends on the body or weapon.** The formulas below use reference coefficients. From level 1 to 16, '
-            'after removing equipped bonuses, three-star military parts gained 15 levels. Sneaky HP went from 2,349 to 4,149 (+120 per level), '
-            'Minigun attack from 1,720 to 3,220 (+100) and Death Lamp attack from 689 to 1,289 (+40). '
-            'The +90 and +40 rows are examples. Prefer card readings without toolbox or equipped bonuses. Other materials still need testing.',
+        '**每级增量 ≈ 属性变化量 ÷ 提升的等级数**。比较同一部件时，先排除工具箱和装车加成。'
+            '以军用三星为例，滑头每级约 +120 生命，急射小机枪每级 +100 攻击，死亡射灯每级 +40 攻击。',
+        '**Average gain per level = change in stat ÷ levels gained.** Compare the same part without toolboxes or equipped bonuses. '
+            'For three-star military parts, Sneaky gains about 120 HP per level, Minigun gains 100 attack and Death Lamp gains 40.',
       ),
       // ---------- 4. 车身：基础值与 HP 计算 ----------
       GuideBlock.heading(

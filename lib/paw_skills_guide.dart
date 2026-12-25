@@ -26,15 +26,10 @@ const _pawSkills = GuideChapter(
   ],
   blocks: [
     GuideBlock.text(
-      '点车库右上角的**爪印**。左右滑动查看天赋，点卡片读左栏说明。底部 **YOU HAVE** 显示可用点数。读完返回车库，红色提示可能消失，点数仍在。',
-      'Tap the **paw** at the top right of the garage. Swipe horizontally and select a card to read its effect on the left. '
-          '**YOU HAVE** shows unspent points. Dismissing the garage badge does not spend them.',
-    ),
-    GuideBlock.text(
-      '下表按国际服满级卡片记录。每张卡的绿格数是等级上限，升级所需点数另算。部分天赋要到指定段位或威名才解锁。'
-          '在指南里搜索英文卡名也能查到对应天赋。部分天赋的分级效果与解锁条件见「锦标赛战车」。',
-      'These are maxed cards observed on the international server. Green bars count levels. The point cost can vary by level. '
-          'Some cards require a specific stage or prestige. Championship Car lists unlocks and per-level bonuses for selected skills.',
+      '点车库右上角的**爪印**查看天赋。**YOU HAVE** 表示剩余点数，卡片绿格数表示等级上限。'
+          '下表列出国际服满级效果。部分天赋有段位或威名要求，详见「锦标赛战车」。',
+      'Tap the garage **paw** to view skills. **YOU HAVE** shows unspent points. Green bars indicate the level cap. '
+          'The tables list max effects on the international server. See Championship Car for stage and prestige requirements.',
     ),
     GuideBlock.heading('协同', 'Synergy'),
     GuideBlock.table(
@@ -52,8 +47,8 @@ const _pawSkills = GuideChapter(
       ),
     ),
     GuideBlock.tip(
-      '双机枪、双死亡射灯、双悬浮轮均能跨星级触发协同。激光配死亡射灯没有触发。计算示例见「锦标赛战车」的「武器协同与车轮协同」。',
-      'Pairs of Miniguns, Death Lamps and hover tires triggered synergy even across star ratings. A Laser plus a Death Lamp did not. See Championship Car for the math.',
+      '同款部件可以跨星级触发协同。公式与计算器见「锦标赛战车」的「武器协同与车轮协同」。',
+      'Matching parts can have different star ratings. See Championship Car for the synergy formulas and calculator.',
     ),
     GuideBlock.heading('融合、开箱与金币', 'Fusion, boxes and coins'),
     GuideBlock.table(
