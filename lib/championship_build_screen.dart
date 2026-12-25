@@ -255,11 +255,12 @@ class _ChampionshipBuildScreenState extends State<ChampionshipBuildScreen> {
           const SizedBox(height: 16),
           Text(
             _t(
-              '说明：插槽暂不限制；已按所选具体部件应用 HP/ATK 倍数与类别技能；'
-                  '车轮按可读尺寸档、配件按是否有组合 2 提供不同数量的组合选项。',
-              'Slots are unlimited for now; the selected part\'s HP/ATK multiplier '
-                  'and class skill are applied. Wheels offer the readable size '
-                  'classes and gadgets offer combo 1/2 depending on the part.',
+              '这里暂不限制插槽。首级属性按所选部件的倍数和类别技能估算，等级增量采用参考值，未计入装车词条和协同。'
+                  '需要核对实物时，打开「机制指南 → 锦标赛战车 → 武器协同与车轮协同」。'
+                  '车轮按尺寸档提供组合选项，配件按是否有组合 2 提供选项。',
+              'Slots are unrestricted. Level 1 estimates use part multipliers and class skills. Level increments use reference values. '
+                  'Equipped bonuses and synergy are excluded. Use the synergy calculator under Mechanism Guide → Championship Car to check a card. '
+                  'Wheel options depend on size and gadget options on combo availability.',
             ),
             style: TextStyle(
               fontSize: 11,

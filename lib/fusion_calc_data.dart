@@ -12,7 +12,7 @@
 /// * **出售价**   = round(自己的被融合需要 × 0.5 × 品质系数 × (1 + 商人))
 ///
 /// 所有取整都按游戏口径（`Math.round` / `Math.ceil`）；
-/// 为了不受浮点误差影响，内部一律用**整数**运算再取整。
+/// 经验和出售价使用整数运算。被融合花费保留游戏折扣运算的浮点精度。
 library;
 
 // ==================== 基础枚举与文案 ====================
@@ -313,14 +313,10 @@ int _roundHalfUp(int numerator, int denominator) =>
 /// ⚠ 与被喂的目标部件**无关**：游戏里 `upgrade_cost` 用的是**材料**这一侧的
 /// 档位 / 星级 / 已投入经验，所以融合时扣的是**材料**这个数。
 int fusionCostOf(int exp, int materialIdx, int star, int dealerLevel) {
-  final coordinate = compositeValueOf(exp, materialIdx, star);
-  final hit = _locate(coordinate);
-  final span = hit.highExp - hit.lowExp;
-  final scaled = // = 部件金币价值 × span（整数）
-      hit.lowCoin * span +
-      (coordinate - hit.lowExp) * (hit.highCoin - hit.lowCoin);
-  final keep = 100 - skillPercent(dealerLevel);
-  return _roundHalfUp(scaled * keep, span * 100);
+  // 军用一星零经验、满级交易商实扣 7612。先乘折扣再取整，
+  // 10875 × 0.7 ≈ 7612.499999999999，按精确分数四舍五入会多 1。
+  final keep = (100 - skillPercent(dealerLevel)) / 100;
+  return (coinValueOf(exp, materialIdx, star) * keep).round();
 }
 
 /// 出售价 = round(自己的被融合花费 × 0.5 × 品质系数 × (1 + 商人))

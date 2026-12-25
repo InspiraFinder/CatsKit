@@ -11,6 +11,9 @@ library;
 
 import 'package:flutter/material.dart';
 
+part 'championship_guide.dart';
+part 'paw_skills_guide.dart';
+
 /// 指南里的一条要点（中英各一份）
 class GuideBullet {
   final String zh;
@@ -96,6 +99,7 @@ class GuideBlock {
 
   /// 表格
   final GuideTable? table;
+  final bool hasSynergyCalculator;
 
   const GuideBlock._({
     this.headingZh,
@@ -107,6 +111,7 @@ class GuideBlock {
     this.tipEn,
     this.figures = const <GuideFigure>[],
     this.table,
+    this.hasSynergyCalculator = false,
   });
 
   /// 小节标题
@@ -129,6 +134,8 @@ class GuideBlock {
 
   /// 一张表格
   const GuideBlock.table(GuideTable table) : this._(table: table);
+
+  const GuideBlock.synergyCalculator() : this._(hasSynergyCalculator: true);
 }
 
 /// 指南的一章（一个玩法/主题）
@@ -2136,23 +2143,26 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
     ],
   ),
 
-  // ==================== 待补充（先占目录位，内容后续补充） ====================
   GuideChapter(
     id: 'championship_car',
     titleZh: '锦标赛战车',
     titleEn: 'Championship Car',
-    summaryZh:
-        '锦标赛战车：25 档与等级上限、每级加成，车身 / 武器 / 车轮 / 配件四条同形的计算式'
-        '（基础值 × 技能 × 倍数 + 等级项），以及升级与融合的经验、花费与售价',
+    summaryZh: '25 档部件的等级上限、生命与攻击估算、技能和工具箱。用实测案例验算协同加成，比较直融和杠杆融合的经验与金币。',
     summaryEn:
-        'The Championship car: the 25 tiers and level caps, the per-level bonuses, four formulas of the same '
-        'shape for body / weapon / wheel / gadget (base value x skill x multiplier + the level term), plus the XP, '
-        'cost and sale price of upgrading and fusing',
+        'Level caps for 25 tiers, stat estimates, skills and toolboxes. Check synergy against observed cards and compare direct and chain fusion.',
     icon: Icons.directions_car,
     color: Colors.teal,
     keywords: <String>[
       '锦标赛战车',
       '锦标赛',
+      '杠杆部件',
+      '杠杆融合',
+      '协同',
+      '叠加',
+      '乘区',
+      '同款',
+      '协同计算器',
+      'synergy calculator',
       '战车',
       '车身',
       '武器',
@@ -2345,9 +2355,10 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
       // ---------- 3. 每级加成 ----------
       GuideBlock.heading('每级加成', 'Per-level bonuses'),
       GuideBlock.text(
-        '**基础每级加成**是配置里的原始值，按材质取值；乘上该部位的**加成系数**就是**最终每级加成**。',
-        'The **base per-level bonus** is the raw value from the config, by material; multiplied by that stat\'s '
-            '**coefficient** it gives the **final per-level bonus**.',
+        '**基础每级加成**按材质取值。下表用参考系数计算**最终每级加成**。'
+            '车身和武器还要看具体型号，表后列有滑头、机枪和死亡射灯的实测增量。',
+        'The **base per-level bonus** depends on material. The tables use reference coefficients for the **final per-level bonus**. '
+            'Body and weapon increments vary by model. See the Sneaky, Minigun and Death Lamp measurements below.',
       ),
       GuideBlock.text(
         '**基础每级加成**（原始值）：',
@@ -2437,14 +2448,24 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
         ),
       ),
       GuideBlock.tip(
-        '车身 ×0.6（金属 30 → 每级 **+18 HP**）、武器 ×0.4（金属 20 → 每级 **+8 ATK**）、'
+        '参考例中，车身 ×0.6（金属 30 → 每级 **+18 HP**）、武器 ×0.4（金属 20 → 每级 **+8 ATK**）、'
             '车轮 HP ×1、车轮碾压 ATK ×0.4（军用 → 每级 **+50 HP / +20 ATK**）、'
             '治疗量 ×2（金属 15 → 每级 **+30**）、配件 HP ×1（金属 10 → 每级 **+10 HP**）。'
             '随从（无人机）也是 ×1（军用 833 → 每级 **+833 HP**），而且随从 HP **不吃任何加成**。',
-        'Bodies x0.6 (metal 30 -> **+18 HP** per level), weapons x0.4 (metal 20 -> **+8 ATK**), wheel HP x1 and wheel '
+        'In these examples, bodies x0.6 (metal 30 -> **+18 HP** per level), weapons x0.4 (metal 20 -> **+8 ATK**), wheel HP x1 and wheel '
             'crushing ATK x0.4 (military -> **+50 HP / +20 ATK** per level), heal x2 (metal 15 -> **+30**), gadget HP x1 '
             '(metal 10 -> **+10 HP**). Minions (drones) are x1 too (military 833 -> **+833 HP** per level), and a '
             'minion\'s HP **gets no bonus at all**.',
+      ),
+      GuideBlock.tip(
+        '**车身和武器的每级增量要看具体部件。** 下文按参考系数估算。军用三星部件从 1 级到 16 级共升 15 次，'
+            '扣除装车加成后，滑头生命从 2,349 到 4,149，平均每级 +120。机枪攻击从 1,720 到 3,220，每级 +100，'
+            '死亡射灯从 689 到 1,289，每级 +40。不能给所有军用车身套 +90，也不能给所有军用武器套 +40。'
+            '有实物时优先使用卡片读数，先排除工具箱和装车加成。其他材质尚未逐一验证。',
+        '**The increment depends on the body or weapon.** The formulas below use reference coefficients. From level 1 to 16, '
+            'after removing equipped bonuses, three-star military parts gained 15 levels. Sneaky HP went from 2,349 to 4,149 (+120 per level), '
+            'Minigun attack from 1,720 to 3,220 (+100) and Death Lamp attack from 689 to 1,289 (+40). '
+            'The +90 and +40 rows are examples. Prefer card readings without toolbox or equipped bonuses. Other materials still need testing.',
       ),
       // ---------- 4. 车身：基础值与 HP 计算 ----------
       GuideBlock.heading(
@@ -2635,13 +2656,13 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
         ),
       ),
       GuideBlock.tip(
-        '表中技能数值均为满级（电力技能 +3、HP 技能 +30%）；未学习时按 0 计算。解锁条件见第 9 节。'
+        '表中技能数值均为满级（电力技能 +3、HP 技能 +30%）；未学习时按 0 计算。解锁条件见第 10 节。'
             'HP/ATK 倍数由「基础 HP × 0.6 × 倍数 ＝ 1 级显示 HP」反推（特殊车身那个等式里不带 HP 技能）。'
-            '第 8 节里的被融合需要与出售价也都按技能满级算。',
-        'Both skill columns are maxed values (power +3, HP +30%); treat them as 0 when not learned. See section 9 '
+            '第 9 节里的被融合需要与出售价也都按技能满级算。',
+        'Both skill columns are maxed values (power +3, HP +30%); treat them as 0 when not learned. See section 10 '
             'for the unlock requirements. The HP/ATK multiplier was derived from "base HP x 0.6 x multiplier = '
             'displayed HP at level 1" (for special bodies that equation has no HP skill in it). The fuse-in cost and '
-            'sale price in section 8 also assume the skills are maxed.',
+            'sale price in section 9 also assume the skills are maxed.',
       ),
       GuideBlock.text(
         '**供电与基础 HP**：同一档位的车身有 **3 种数值组合**，游戏只会把其中**任意一种**分给具体车身'
@@ -2694,9 +2715,8 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
         ),
       ]),
       GuideBlock.text(
-        '**车身 HP 的算式**（与下面三个部件同形：基础值 × 技能 × 倍数，再加等级项）：',
-        '**The body HP formula** (same shape as the three parts below: base value x skill x multiplier, plus the level '
-            'term):',
+        '**车身 HP 估算**。等级项按这款车身的实际增量计算。',
+        '**Body HP estimate.** Use the increment for this body in the level term.',
       ),
       GuideBlock.text(
         '**车身 HP ＝ 向上取整（基础 HP × 0.6 ×（1 ＋ HP 技能加成）× HP/ATK 倍数）'
@@ -2721,7 +2741,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               '最终每级加成',
-              '第 3 节「最终每级加成」表「车身 HP」一行（已乘 ×0.6）＝ 木质 3.6 / 金属 18 / 军用 90 / 黄金 450 / 碳钢 1800',
+              '参考例取第 3 节「最终每级加成」表「车身 HP」一行（已乘 ×0.6）＝ 木质 3.6 / 金属 18 / 军用 90 / 黄金 450 / 碳钢 1800',
             ],
             <String>['等级', '当前等级；1 级时公式第二项为 0'],
           ],
@@ -2741,7 +2761,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               'Final per-level bonus',
-              'The "Body HP" row of the final per-level bonus table in section 3 (0.6 already applied) = wood 3.6 / '
+              'Example using the "Body HP" row of the final per-level bonus table in section 3 (0.6 already applied) = wood 3.6 / '
                   'metal 18 / military 90 / gold 450 / carbon 1800',
             ],
             <String>['Level', 'Current level; the second term is 0 at level 1'],
@@ -2940,9 +2960,8 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
         ),
       ]),
       GuideBlock.text(
-        '**武器 ATK 的算式**（与车身同形：基础值 × 倍数 ×（1 ＋ 技能），再加等级项）：',
-        '**The weapon ATK formula** (same shape as the body: base value x multiplier x (1 + skill), plus the level '
-            'term):',
+        '**武器 ATK 估算**。若首级卡片与估算相差 1 点，以实物为准。等级项按这款武器的实际增量计算。',
+        '**Weapon ATK estimate.** If the level 1 card differs by a point, use the card. Apply the increment for this weapon.',
       ),
       GuideBlock.text(
         '**武器 ATK ＝ 向上取整（基础 ATK × HP/ATK 倍数 ×（1 ＋ 武器伤害技能加成））'
@@ -2962,7 +2981,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               '武器伤害技能加成',
-              '第 9 节的类别技能（1 / 2 / 3 级 ＝ +10% / +20% / +30%）；未学习 0（位置按同构推测）',
+              '第 10 节的类别技能（1 / 2 / 3 级 ＝ +10% / +20% / +30%）；未学习 0（位置按同构推测）',
             ],
             <String>[
               'HP/ATK 倍数',
@@ -2971,7 +2990,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               '最终每级加成',
-              '第 3 节「最终每级加成」表「武器 ATK」一行（已乘 ×0.4）＝ 木质 1.6 / 金属 8 / 军用 40 / 黄金 200 / 碳钢 800',
+              '参考例取第 3 节「最终每级加成」表「武器 ATK」一行（已乘 ×0.4）＝ 木质 1.6 / 金属 8 / 军用 40 / 黄金 200 / 碳钢 800',
             ],
             <String>['等级', '当前等级；1 级时公式第二项为 0'],
           ],
@@ -2983,7 +3002,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               'Weapon damage skill',
-              'The category skill of section 9 (levels 1 / 2 / 3 = +10% / +20% / +30%); 0 if not learned (position '
+              'The category skill of section 10 (levels 1 / 2 / 3 = +10% / +20% / +30%); 0 if not learned (position '
                   'assumed by symmetry)',
             ],
             <String>[
@@ -2993,7 +3012,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               'Final per-level bonus',
-              'The "Weapon ATK" row of the final per-level bonus table in section 3 (0.4 already applied) = wood 1.6 / '
+              'Example using the "Weapon ATK" row of the final per-level bonus table in section 3 (0.4 already applied) = wood 1.6 / '
                   'metal 8 / military 40 / gold 200 / carbon 800',
             ],
             <String>['Level', 'Current level; the second term is 0 at level 1'],
@@ -3100,7 +3119,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             <String>['基础车轮 HP', '上表「基础车轮 HP」一列（3 个数值：小 / 中 / 大）'],
             <String>[
               '车轮类别 HP 技能加成',
-              '第 9 节里按车轮类别点到：+15% / +30% / +45%；本节最上面的车轮表「HP 技能」一列标出哪些车轮能点到 +45%',
+              '第 10 节里按车轮类别点到：+15% / +30% / +45%；本节最上面的车轮表「HP 技能」一列标出哪些车轮能点到 +45%',
             ],
             <String>[
               '最终每级加成',
@@ -3115,7 +3134,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               'Wheel family HP skill',
-              'Points spent on that family in section 9: +15% / +30% / +45%; the "HP skill" column of the wheel '
+              'Points spent on that family in section 10: +15% / +30% / +45%; the "HP skill" column of the wheel '
                   'table above marks which wheels can reach +45%',
             ],
             <String>[
@@ -3407,7 +3426,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               '配件 HP 加成',
-              '第 9 节里按配件类别点到：+15% / +30% / +45%（与车轮同形，实测点满 +45%）；未解锁 0；'
+              '第 10 节里按配件类别点到：+15% / +30% / +45%（与车轮同形，实测点满 +45%）；未解锁 0；'
                   '上表「HP 技能 / 技能 / 解锁条件」三列标出哪些配件能点到 +45%',
             ],
             <String>[
@@ -3423,7 +3442,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               'Gadget HP bonus',
-              'Points spent on that gadget category in section 9: +15% / +30% / +45% (+45% when maxed, the same shape '
+              'Points spent on that gadget category in section 10: +15% / +30% / +45% (+45% when maxed, the same shape '
                   'as the wheels); 0 if not unlocked; the "HP skill / Skill / Unlocks at" columns above mark which '
                   'gadgets can reach +45%',
             ],
@@ -3727,7 +3746,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             <String>['0.7', '固定回收比例：历次经验只按 70% 计入**部件经验价值**'],
             <String>[
               'C（品质系数）',
-              '普通部件 1、魔法部件 2、传奇部件 4（同星级同材质的普通件正好差 2 倍 / 4 倍）',
+              '普通部件 1、魔法部件 2、传奇部件 4（同档位、同投入经验时，取整前分别是普通件的 2 倍 / 4 倍）',
             ],
             <String>[
               '融合经验技能（专业机械师）',
@@ -3755,7 +3774,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
             ],
             <String>[
               'C (quality factor)',
-              'Common 1, magic 2, legendary 4 (exactly 2x / 4x a common part of the same star and material)',
+              'Common 1, magic 2, legendary 4 (2x / 4x a common part with the same tier and invested XP before rounding)',
             ],
             <String>[
               'Fusion-XP skill (Pro Mechanic)',
@@ -3829,9 +3848,10 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
           'The fused part may be of any material, star and level; whether the target itself is magic / legendary does not change the XP gained',
         ),
         GuideBullet(
-          '**魔法 / 传奇部件当材料**时按 C ＝ 2 / 4 倍贡献 —— 就是同星同材质普通件的 **2 倍 / 4 倍**',
-          'A **magic / legendary part used as material** contributes C = 2 / 4 times as much — exactly **2x / 4x** a '
-              'common part of the same star and material',
+          '**品质系数在向上取整前生效**。专业机械师满级时，零经验军用一星普通件给 188 经验，'
+              '魔法件给 375。直接把 188 翻倍会多算 1。',
+          '**Apply quality before rounding up.** With max Pro Mechanic, a fresh one-star military common part gives 188 XP '
+              'and a magic one gives 375. Doubling the rounded 188 overestimates the gain by one.',
         ),
         GuideBullet(
           '**一次只能融合一个材料**，所以不存在叠加求和的问题',
@@ -3930,8 +3950,8 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
               'value at that moment x the discount). A pricier **target** does not raise the charge',
         ),
         GuideBullet(
-          '部件会**随等级涨钱**：等级越高价值越大，所以「升完再卖」通常比「直接卖」划算',
-          'A part is **worth more as it levels up**, so selling after leveling usually beats selling straight away',
+          '投入经验可提高**部件售价**。比较升完再卖与直接卖时，要从新增售价中扣掉融合费和材料原本能卖的金币。',
+          'Invested XP can raise **resale value**. Subtract fusion fees and the sale value of the consumed parts from the additional proceeds.',
         ),
       ]),
       GuideBlock.text(
@@ -4572,7 +4592,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
               '专业交易商（威名 5）',
               '−10% / −20% / −30%',
               '2 / 3 / 4',
-              '融合的花费（同时会压低出售价，见第 8 节）',
+              '融合的花费（同时会压低出售价，见第 9 节）',
             ],
             <String>[
               '商人（段位 0）',
@@ -4624,7 +4644,7 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
               'Pro Dealer (prestige 5)',
               '−10% / −20% / −30%',
               '2 / 3 / 4',
-              'the cost of fusion (it lowers the sale price too, see section 8)',
+              'the cost of fusion (it lowers the sale price too, see section 9)',
             ],
             <String>[
               'Merchant (stage 0)',
@@ -4672,13 +4692,12 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
         ),
       ),
       GuideBlock.tip(
-        '**车身技能与类别技能是两套独立的加成**：车身技能只加车身自身（供电 / HP），'
-            '武器伤害、车轮 HP 与配件 HP 要另点到对应**类别**的技能线；两条都会进公式，是连乘关系。',
-        '**Body skills and category skills are two independent sets**: body skills only boost the body (power / HP), '
-            'while weapon damage, wheel HP and gadget HP need points in the skill line of the matching **category**; '
-            'both appear in the formulas and multiply together.',
+        '车身技能影响车身供电或生命。武器伤害、车轮生命和配件生命各看对应类别的技能。'
+            '要查同款部件的协同和词条怎样叠加，见第 12 节。完整天赋卡表见「爪印天赋」。',
+        'Body skills affect power or body HP. Weapon damage, wheel HP and gadget HP each have their own category skills. '
+            'See section 12 for synergy and part bonuses, or Paw Skills for the full list of cards.',
       ),
-      // ---------- 10. 插槽 ----------
+      // ---------- 11. 插槽 ----------
       GuideBlock.heading('车身决定插槽', 'The body decides the slots'),
       GuideBlock.text(
         '车身数据中包含**挂点**（位置与允许挂载的部件类型），因此「能装几件武器 / 车轮 / 配件、'
@@ -4693,18 +4712,14 @@ const List<GuideChapter> kGuideChapters = <GuideChapter>[
         'Do not mix the two systems: Championship parts are tiered by "material + star" in 25 tiers (max level 6-26), '
             'while Ultimate League parts use R1-R6 rarities (max level 20 / 18 on intl, 22 / 20 on CN).',
       ),
+      ..._synergyGuide,
+      ..._relayGuide,
     ],
   ),
-  GuideChapter(
-    id: 'championship',
-    titleZh: '锦标赛',
-    titleEn: 'Championship',
-    summaryZh: '内容整理中，后续补充',
-    summaryEn: 'Coming soon',
-    icon: Icons.workspace_premium,
-    color: Colors.indigo,
-    keywords: <String>['锦标赛', 'championship'],
-  ),
+  _championship,
+  _pawSkills,
+
+  // ==================== 待补充 ====================
   GuideChapter(
     id: 'ultimate_league',
     titleZh: '终极联赛',

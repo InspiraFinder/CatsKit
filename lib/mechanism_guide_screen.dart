@@ -6,6 +6,7 @@ import 'activity_calendar_screen.dart'; // kActivities：活动图标（示意�
 import 'life_sim/life_sim_data.dart'; // 帮派/城市之王常量：示意图跟着数值一起变
 import 'mechanism_guide_data.dart';
 import 'parts_data.dart';
+import 'synergy_calculator.dart';
 
 /// 机制指南：游戏玩法的**文字版 wiki + 配图**（主菜单 → 数据查询 → 机制指南）
 ///
@@ -98,10 +99,8 @@ class _MechanismGuideScreenState extends State<MechanismGuideScreen> {
           Expanded(
             child: Text(
               _t(
-                '游戏玩法的文字版说明，一个玩法一章，配示意图。\n'
-                    '内容会持续补充（帮派联赛、城市之王、活动周期、道具与工具箱…）。',
-                'Text wiki of game mechanics: one chapter per mechanic, with diagrams.\n'
-                    'More chapters are being added (gang league, city king, activities, items...).',
+                '可搜索中英文部件名、天赋和玩法。查协同加成时，打开「锦标赛战车」，从目录跳到「武器协同与车轮协同」即可验算。',
+                'Search for parts, skills and modes in English or Chinese. For the synergy calculator, open Championship Car and select Weapons Synergy and Wheels Synergy.',
               ),
               style: TextStyle(
                 fontSize: 12,
@@ -510,6 +509,10 @@ class _GuideChapterScreenState extends State<GuideChapterScreen> {
           ],
         ),
       );
+    }
+
+    if (b.hasSynergyCalculator) {
+      parts.add(SynergyCalculator(locale: locale));
     }
 
     if (b.table != null) {
