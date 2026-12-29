@@ -559,7 +559,7 @@ class PartDatabase {
       hp1: 42000,
       power: 35,
       bonus: bWeapon10,
-      slots: s222,
+      slots: s322,
       sip: StatsIncrementPattern.r6,
     ),
     PartData(
@@ -795,7 +795,7 @@ class PartDatabase {
       nameJa: 'サンタのソリ',
       category: PartCategory.body,
       rarity: Rarity.r3,
-      hp1: 16520,
+      hp1: 21476,
       power: 25,
       slots: s222,
       sip: StatsIncrementPattern.r3,
@@ -1082,7 +1082,7 @@ class PartDatabase {
       category: PartCategory.weapon,
       rarity: Rarity.r6,
       sponsor: Sponsor.gluttony,
-      atk1: 7500,
+      atk1: 10500,
       power: -5,
       partClass: PartClass.ranged,
       bonus: bWeapon10,
@@ -1096,7 +1096,7 @@ class PartDatabase {
       category: PartCategory.weapon,
       rarity: Rarity.r6,
       sponsor: Sponsor.mecha,
-      atk1: 8000,
+      atk1: 12007,
       power: -10,
       partClass: PartClass.autoAim,
       bonus: bWeapon10,
@@ -1153,7 +1153,7 @@ class PartDatabase {
       category: PartCategory.weapon,
       rarity: Rarity.r6,
       sponsor: Sponsor.gluttony,
-      atk1: 7500,
+      atk1: 9690,
       power: -5,
       partClass: PartClass.ranged,
       bonus: bBody10,
@@ -1509,7 +1509,7 @@ class PartDatabase {
       nameJa: 'サンタのレーザーベル',
       category: PartCategory.weapon,
       rarity: Rarity.r3,
-      atk1: 3000,
+      atk1: 4950,
       power: -10,
       partClass: PartClass.ranged,
       sip: StatsIncrementPattern.r3,
@@ -1558,7 +1558,7 @@ class PartDatabase {
       nameJa: 'ドラゴン迫撃砲',
       category: PartCategory.weapon,
       rarity: Rarity.r2,
-      atk1: 3808,
+      atk1: 4570,
       power: -10,
       partClass: PartClass.ranged,
       sip: StatsIncrementPattern.r2,
@@ -1606,7 +1606,7 @@ class PartDatabase {
       nameJa: 'サンタのダブルロケット',
       category: PartCategory.weapon,
       rarity: Rarity.r2,
-      atk1: 1750,
+      atk1: 3325,
       power: -5,
       partClass: PartClass.ranged,
       sip: StatsIncrementPattern.r2,
@@ -1619,7 +1619,7 @@ class PartDatabase {
       nameJa: 'アイスクリームこん棒',
       category: PartCategory.weapon,
       rarity: Rarity.r1,
-      atk1: 2000,
+      atk1: 3500,
       power: -5,
       partClass: PartClass.melee,
       sip: StatsIncrementPattern.r1,
@@ -2115,7 +2115,7 @@ class PartDatabase {
       nameJa: 'サンタのスティッキータイヤ',
       category: PartCategory.wheel,
       rarity: Rarity.r2,
-      hp1: 6560,
+      hp1: 8200,
       sip: StatsIncrementPattern.r2,
     ),
     PartData(
@@ -2286,7 +2286,7 @@ class PartDatabase {
       nameJa: 'サンタのスティッキーローラー',
       category: PartCategory.wheel,
       rarity: Rarity.r1,
-      hp1: 4720,
+      hp1: 6844,
       sip: StatsIncrementPattern.r1,
     ),
     PartData(
@@ -2666,7 +2666,7 @@ class PartDatabase {
       nameJa: 'スカルゴブレット',
       category: PartCategory.gadget,
       rarity: Rarity.r4,
-      hp1: 7080,
+      hp1: 10207,
       power: -5,
       partClass: PartClass.special,
       sip: StatsIncrementPattern.r4,
@@ -2739,7 +2739,7 @@ class PartDatabase {
       nameJa: '魔法のランプ',
       category: PartCategory.gadget,
       rarity: Rarity.r3,
-      hp1: 3540,
+      hp1: 8496,
       power: -5,
       partClass: PartClass.special,
       sip: StatsIncrementPattern.r3,
@@ -2763,7 +2763,7 @@ class PartDatabase {
       nameJa: 'サンタのフリージングギフト',
       category: PartCategory.gadget,
       rarity: Rarity.r3,
-      hp1: 4720,
+      hp1: 8496,
       power: -5,
       partClass: PartClass.melee,
       sip: StatsIncrementPattern.r3,
@@ -2853,7 +2853,7 @@ class PartDatabase {
       nameJa: '魔法のランプ（覚醒）',
       category: PartCategory.gadget,
       rarity: Rarity.r3,
-      hp1: 3540,
+      hp1: 8496,
       power: -5,
       partClass: PartClass.special,
       finalHpPct: 25,
@@ -2867,7 +2867,7 @@ class PartDatabase {
       nameJa: 'スカルゴブレット（覚醒）',
       category: PartCategory.gadget,
       rarity: Rarity.r4,
-      hp1: 7080,
+      hp1: 10207,
       power: -5,
       partClass: PartClass.special,
       finalHpPct: 25,
@@ -2881,7 +2881,7 @@ class PartDatabase {
       nameJa: 'アイスクリームこん棒（覚醒）',
       category: PartCategory.weapon,
       rarity: Rarity.r1,
-      atk1: 2000,
+      atk1: 3500,
       power: -5,
       partClass: PartClass.melee,
       bonus: bWeapon50,
@@ -2895,7 +2895,7 @@ class PartDatabase {
       nameJa: 'ドラゴン迫撃砲（覚醒）',
       category: PartCategory.weapon,
       rarity: Rarity.r2,
-      atk1: 3808,
+      atk1: 4570,
       power: -10,
       partClass: PartClass.ranged,
       bonus: bWeapon50,
@@ -3253,7 +3253,7 @@ class PartDatabase {
       partClass: PartClass.autoAim,
       sip: StatsIncrementPattern.r4,
     );
-    // 魔法灯：R5 武器+10% hp4720（国际服 R3 hp3540）
+    // 魔法灯：R5 武器+10% hp4720
     map['magic_lamp'] = const PartData(
       id: 'magic_lamp',
       name: 'Magic Lamp',
@@ -3364,7 +3364,7 @@ class PartDatabase {
       bonus: bGadget20,
       sip: StatsIncrementPattern.r5,
     );
-    // 繁花之星：hp44350（国际服 hp40164）
+    // 繁花之星：hp44350
     map['blossom_star'] = const PartData(
       id: 'blossom_star',
       name: 'Blossom Star',
@@ -3663,7 +3663,7 @@ class PartDatabase {
       bonus: bWeapon10,
       sip: StatsIncrementPattern.r6,
     );
-    // 骷髅酒杯：hp5900 耗电5（国际服 hp7080 耗电5）
+    // 骷髅酒杯：hp5900 耗电5
     map['skull_goblet'] = const PartData(
       id: 'skull_goblet',
       name: 'Skull Goblet',
@@ -3679,7 +3679,7 @@ class PartDatabase {
 
     // ===== 2026-11-26 / 11-30 国际服平衡调整 =====
     // 以下部件国服**未调整**，必须在此固定原值，否则会跟随国际服数据被带跑。
-    // 龙头炮：atk2800 耗电15（国际服 atk3808 耗电10）
+    // 龙头炮：atk2800 耗电15
     map['dragon_mortar'] = const PartData(
       id: 'dragon_mortar',
       name: 'Dragon Mortar',
@@ -3692,6 +3692,17 @@ class PartDatabase {
       partClass: PartClass.ranged,
       sip: StatsIncrementPattern.r2,
     );
+
+    // 2026-12-24 仅国际服调整，国服保留原有的圣诞部件生命值。
+    const cnSantaHp = <String, int>{
+      'santas_sticky_roller': 4720,
+      'santas_sticky_tire': 6560,
+      'santas_freezing_gift': 4720,
+      'santas_sleigh': 16520,
+    };
+    cnSantaHp.forEach((id, hp) {
+      map[id] = map[id]!.withBaseStats(hp1: hp);
+    });
 
     // ===== 2026-12 国服平衡：武器 / 有攻击力部件 ATK 约 +30% =====
     // 下面填的是调整后的 1 级基础攻击力（HP 不变），

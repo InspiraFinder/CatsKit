@@ -98,6 +98,134 @@ String balanceOrdinalSuffix(int ordinal) {
 
 /// 历次平衡性调整（最新在前）
 const List<BalancePatch> kBalanceHistory = [
+  BalancePatch(
+    date: '2026-12-24',
+    server: 'intl',
+    noteZh: '增幅按 1 级实测白值与旧表计算，部分数值与公告不同。',
+    noteEn: 'Changes compare measured Lv. 1 base stats with the previous table. '
+        'Some percentages differ from the announcement.',
+    changes: [
+      BalanceChange(
+        partName: '圣诞老人的粘辊',
+        field: 'hp',
+        oldValue: '4,720',
+        newValue: '6,844',
+        percent: '+45%',
+      ),
+      BalanceChange(
+        partName: '圣诞老人的粘性轮胎',
+        field: 'hp',
+        oldValue: '6,560',
+        newValue: '8,200',
+        percent: '+25%',
+      ),
+      BalanceChange(
+        partName: '圣诞老人的双火箭',
+        field: 'atk',
+        oldValue: '1,750',
+        newValue: '3,325',
+        percent: '+90%',
+      ),
+      BalanceChange(
+        partName: '圣诞老人的冷冻礼物',
+        field: 'hp',
+        oldValue: '4,720',
+        newValue: '8,496',
+        percent: '+80%',
+      ),
+      BalanceChange(
+        partName: '圣诞老人的激光铃铛',
+        field: 'atk',
+        oldValue: '3,000',
+        newValue: '4,950',
+        percent: '+65%',
+      ),
+      BalanceChange(
+        partName: '圣诞老人的雪橇',
+        field: 'hp',
+        oldValue: '16,520',
+        newValue: '21,476',
+        percent: '+30%',
+      ),
+      BalanceChange(
+        partName: '冰激凌瓦斯',
+        field: 'atk',
+        oldValue: '2,000',
+        newValue: '3,500',
+        percent: '+75%',
+      ),
+      BalanceChange(
+        partName: '龙头炮',
+        field: 'atk',
+        oldValue: '3,808',
+        newValue: '4,570',
+        percent: '+20.01%',
+      ),
+      BalanceChange(
+        partName: '魔法灯',
+        field: 'hp',
+        oldValue: '3,540',
+        newValue: '8,496',
+        percent: '+140%',
+      ),
+      BalanceChange(
+        partName: '骷髅酒杯',
+        field: 'hp',
+        oldValue: '7,080',
+        newValue: '10,207',
+        percent: '+44.17%',
+      ),
+      BalanceChange(
+        partName: '音铃',
+        field: 'atk',
+        oldValue: '7,500',
+        newValue: '9,690',
+        percent: '+29.2%',
+      ),
+      BalanceChange(
+        partName: '太空钻头',
+        field: 'atk',
+        oldValue: '8,000',
+        newValue: '12,007',
+        percent: '+50.09%',
+      ),
+      BalanceChange(
+        partName: '疯狂原木',
+        field: 'atk',
+        oldValue: '7,500',
+        newValue: '10,500',
+        percent: '+40%',
+      ),
+      BalanceChange(
+        partName: '繁花之星',
+        field: 'slots',
+        oldValue: '2武/2轮/2配',
+        newValue: '3武/2轮/2配',
+        percent: '武器 +1',
+      ),
+      BalanceChange(
+        partName: '公告增幅',
+        field: 'note',
+        oldValue: '',
+        newValue:
+            '双火箭 +45%、激光铃铛 +39%、冰激凌圆锯（冰激凌瓦斯）+43%、'
+            '龙头炮 +16%、音铃 +23%、太空钻头 +33%、疯狂原木 +29%（攻击），'
+            '骷髅酒杯 +44%（生命）。',
+      ),
+      BalanceChange(
+        partName: '音铃',
+        field: 'note',
+        oldValue: '',
+        newValue: '公告另列攻击范围 +43%、攻击持续时间 +33%。',
+      ),
+      BalanceChange(
+        partName: '太空钻头',
+        field: 'note',
+        oldValue: '',
+        newValue: '公告另列冷却时间 2.2 秒 → 1.8 秒、水平速度 +50%、垂直速度 +140%。',
+      ),
+    ],
+  ),
   // 2026-12-09 国服：武器 / 有攻击力部件 ATK 约 +30%，另调整 19/20（R6）与 21/22（其余）级成长曲线
   // （新曲线只作用于 HP / ATK，随从 HP 仍用旧曲线）
   BalancePatch(
